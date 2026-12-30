@@ -17,66 +17,173 @@ const slugify = (text) =>
 // ==================== DASHBOARD ====================
 const getDashboardStats = async (req, res, next) => {
   try {
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
-    sixMonthsAgo.setDate(1);
-    sixMonthsAgo.setHours(0, 0, 0, 0);
+    const range = req.query.range || '6m'; // '30d' | '90d' | '6m' | 'all'
+    const now = new Date();
+    let startDate = null;
+
+    if (range === '30d') {
+      startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    } else if (range === '90d') {
+      startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+    } else if (range === '6m') {
+      startDate = new Date(now);
+      startDate.setMonth(startDate.getMonth() - 5);
+      startDate.setDate(1);
+      startDate.setHours(0, 0, 0, 0);
+    }
+
+    const dateMatch = startDate ? { createdAt: { $gte: startDate } } : {};
+    const validOrderMatch = { ...dateMatch, orderStatus: { $ne: 'Cancelled' } };
 
     const [
-      revenueAgg,
+      revenueSummaryAgg,
       totalOrders,
+      deliveredOrders,
       pendingOrders,
       totalCustomers,
       totalProducts,
-      lowStockProducts,
-      monthlySalesAgg,
+      lowStockCount,
+      outOfStockCount,
+      unreadMessages,
+      totalSubscribers,
+      salesTrendAgg,
       statusDistAgg,
+      categoryRevenueAgg,
+      topCitiesAgg,
       bestSellingProducts,
+      lowStockList,
       recentOrders,
     ] = await Promise.all([
       Order.aggregate([
-        { $match: { orderStatus: { $ne: 'Cancelled' } } },
-        { $group: { _id: null, totalRevenue: { $sum: '$totalAmount' } } },
-      ]),
-      Order.countDocuments(),
-      Order.countDocuments({ orderStatus: 'Pending' }),
-      User.countDocuments({ role: 'customer' }),
-      Product.countDocuments(),
-      Product.countDocuments({ stock: { $lte: 5 } }),
-      Order.aggregate([
-        {
-          $match: {
-            createdAt: { $gte: sixMonthsAgo },
-            orderStatus: { $ne: 'Cancelled' },
-          },
-        },
+        { $match: validOrderMatch },
         {
           $group: {
-            _id: {
-              year: { $year: '$createdAt' },
-              month: { $month: '$createdAt' },
+            _id: null,
+            totalRevenue: { $sum: '$totalAmount' },
+            orderCount: { $sum: 1 },
+            paidRevenue: {
+              $sum: { $cond: [{ $eq: ['$paymentStatus', 'Paid'] }, '$totalAmount', 0] },
             },
+            pendingCodRevenue: {
+              $sum: { $cond: [{ $eq: ['$paymentStatus', 'Pending'] }, '$totalAmount', 0] },
+            },
+          },
+        },
+      ]),
+      Order.countDocuments(dateMatch),
+      Order.countDocuments({ ...dateMatch, orderStatus: 'Delivered' }),
+      Order.countDocuments({ ...dateMatch, orderStatus: 'Pending' }),
+      User.countDocuments({ role: 'customer' }),
+      Product.countDocuments(),
+      Product.countDocuments({ stock: { $gt: 0, $lte: 5 } }),
+      Product.countDocuments({ stock: 0 }),
+      ContactMessage.countDocuments({ status: 'New' }),
+      Newsletter.countDocuments(),
+      Order.aggregate([
+        { $match: validOrderMatch },
+        {
+          $group: {
+            _id:
+              range === '30d'
+                ? {
+                    year: { $year: '$createdAt' },
+                    month: { $month: '$createdAt' },
+                    day: { $dayOfMonth: '$createdAt' },
+                  }
+                : {
+                    year: { $year: '$createdAt' },
+                    month: { $month: '$createdAt' },
+                  },
             revenue: { $sum: '$totalAmount' },
             orders: { $sum: 1 },
           },
         },
-        { $sort: { '_id.year': 1, '_id.month': 1 } },
+        { $sort: { '_id.year': 1, '_id.month': 1, '_id.day': 1 } },
       ]),
       Order.aggregate([
+        { $match: dateMatch },
         { $group: { _id: '$orderStatus', count: { $sum: 1 } } },
+      ]),
+      Order.aggregate([
+        { $match: validOrderMatch },
+        { $unwind: '$items' },
+        {
+          $lookup: {
+            from: 'products',
+            localField: 'items.product',
+            foreignField: '_id',
+            as: 'prod',
+          },
+        },
+        { $unwind: { path: '$prod', preserveNullAndEmptyArrays: true } },
+        {
+          $lookup: {
+            from: 'categories',
+            localField: 'prod.category',
+            foreignField: '_id',
+            as: 'cat',
+          },
+        },
+        { $unwind: { path: '$cat', preserveNullAndEmptyArrays: true } },
+        {
+          $group: {
+            _id: { $ifNull: ['$cat.name', 'Other'] },
+            revenue: { $sum: '$items.lineTotal' },
+            units: { $sum: '$items.quantity' },
+          },
+        },
+        { $sort: { revenue: -1 } },
+        { $limit: 6 },
+      ]),
+      Order.aggregate([
+        { $match: validOrderMatch },
+        {
+          $group: {
+            _id: { $ifNull: ['$shippingAddress.city', 'Unknown'] },
+            revenue: { $sum: '$totalAmount' },
+            orders: { $sum: 1 },
+          },
+        },
+        { $sort: { revenue: -1 } },
+        { $limit: 6 },
       ]),
       Product.find({ isActive: true })
         .sort({ soldCount: -1 })
         .limit(6)
         .select('name soldCount price stock'),
-      Order.find()
+      Product.find({ stock: { $lte: 5 } })
+        .sort({ stock: 1 })
+        .limit(5)
+        .select('name SKU stock price'),
+      Order.find(dateMatch)
         .populate('user', 'name email')
         .sort({ createdAt: -1 })
-        .limit(5),
+        .limit(6),
     ]);
 
+    const revSummary = revenueSummaryAgg[0] || {
+      totalRevenue: 0,
+      orderCount: 0,
+      paidRevenue: 0,
+      pendingCodRevenue: 0,
+    };
+
+    const avgOrderValue =
+      revSummary.orderCount > 0
+        ? Math.round(revSummary.totalRevenue / revSummary.orderCount)
+        : 0;
+    const codCollectionRate =
+      revSummary.totalRevenue > 0
+        ? Math.round((revSummary.paidRevenue / revSummary.totalRevenue) * 100)
+        : 0;
+    const fulfillmentRate =
+      totalOrders > 0 ? Math.round((deliveredOrders / totalOrders) * 100) : 0;
+
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const monthlySales = monthlySalesAgg.map((m) => ({
+    const monthlySales = salesTrendAgg.map((m) => ({
+      label: m._id.day
+        ? `${m._id.day} ${monthNames[m._id.month - 1]}`
+        : `${monthNames[m._id.month - 1]} ${m._id.year}`,
       month: `${monthNames[m._id.month - 1]} ${m._id.year}`,
       revenue: m.revenue,
       orders: m.orders,
@@ -87,19 +194,44 @@ const getDashboardStats = async (req, res, next) => {
       count: s.count,
     }));
 
+    const categoryRevenue = categoryRevenueAgg.map((c) => ({
+      category: c._id,
+      revenue: c.revenue,
+      units: c.units,
+    }));
+
+    const topCities = topCitiesAgg.map((c) => ({
+      city: c._id,
+      revenue: c.revenue,
+      orders: c.orders,
+    }));
+
     res.status(200).json({
       success: true,
+      range,
       stats: {
-        totalRevenue: revenueAgg[0]?.totalRevenue || 0,
+        totalRevenue: revSummary.totalRevenue,
+        paidRevenue: revSummary.paidRevenue,
+        pendingCodRevenue: revSummary.pendingCodRevenue,
+        avgOrderValue,
+        codCollectionRate,
+        fulfillmentRate,
         totalOrders,
+        deliveredOrders,
         pendingOrders,
         totalCustomers,
         totalProducts,
-        lowStockProducts,
+        lowStockProducts: lowStockCount + outOfStockCount,
+        outOfStockProducts: outOfStockCount,
+        unreadMessages,
+        totalSubscribers,
       },
       monthlySales,
       orderStatusDistribution,
+      categoryRevenue,
+      topCities,
       bestSellingProducts,
+      lowStockList,
       recentOrders,
     });
   } catch (error) {

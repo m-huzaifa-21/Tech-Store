@@ -22,6 +22,9 @@ const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
 
+// Behind Nginx: take the visitor's IP from X-Forwarded-For (used by rate limiting)
+app.set('trust proxy', 1);
+
 // Security headers
 app.use(
   helmet({
