@@ -60,14 +60,28 @@ function ProductCard({
           }}
         />
 
-        {hasDiscount && (
-          <Badge
-            bg="danger"
-            className="position-absolute top-0 start-0 m-2 px-2 py-1 fw-semibold shadow-sm"
-          >
-            -{discountPct}%
-          </Badge>
-        )}
+        <div className="position-absolute top-0 start-0 m-2 d-flex flex-column align-items-start gap-1">
+          {product.activePromotion?.badgeLabel && (
+            <Badge
+              bg="warning"
+              text="dark"
+              className="px-2 py-1 fw-bold shadow-sm"
+              style={{ fontSize: '0.68rem', letterSpacing: '0.03em' }}
+            >
+              {product.activePromotion.badgeLabel}
+            </Badge>
+          )}
+          {hasDiscount && (
+            <Badge
+              bg="danger"
+              pill
+              className="px-2 py-1 fw-semibold shadow-sm"
+              style={{ fontSize: '0.72rem' }}
+            >
+              -{discountPct}%
+            </Badge>
+          )}
+        </div>
 
         {onToggleWishlist && (
           <Button

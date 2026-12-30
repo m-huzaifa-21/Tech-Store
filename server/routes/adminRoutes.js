@@ -31,6 +31,15 @@ const {
   getAdminSubscribers,
   deleteAdminSubscriber,
 } = require('../controllers/adminController');
+const {
+  getAdminPromotions,
+  createPromotion,
+  updatePromotion,
+  togglePromotionActive,
+  startPromotionNow,
+  endPromotionNow,
+  deletePromotion,
+} = require('../controllers/promotionController');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 const validate = require('../middleware/validateMiddleware');
 const upload = require('../middleware/uploadMiddleware');
@@ -116,5 +125,26 @@ router.put('/messages/:id/status', updateMessageStatus);
 router.delete('/messages/:id', deleteAdminMessage);
 router.get('/subscribers', getAdminSubscribers);
 router.delete('/subscribers/:id', deleteAdminSubscriber);
+
+// Promotions & Sales Management
+router.get('/promotions', getAdminPromotions);
+router.post(
+  '/promotions',
+  [
+    body('title').trim().notEmpty().withMessage('Promotion title is required'),
+    body('discountType').isIn(['percentage', 'fixed']).withMessage('Invalid discount type'),
+    body('discountValue').isFloat({ min: 1 }).withMessage('Discount value must be > 0'),
+    body('startDate').isISO8601().withMessage('Valid start date is required'),
+    body('endDate').isISO8601().withMessage('Valid end date is required'),
+    body('products').isArray({ min: 1 }).withMessage('Select at least one product'),
+  ],
+  validate,
+  createPromotion
+);
+router.put('/promotions/:id', updatePromotion);
+router.put('/promotions/:id/toggle', togglePromotionActive);
+router.put('/promotions/:id/start-now', startPromotionNow);
+router.put('/promotions/:id/end-now', endPromotionNow);
+router.delete('/promotions/:id', deletePromotion);
 
 module.exports = router;

@@ -245,6 +245,23 @@ function ProductDetailsPage() {
             </div>
 
             <div className="mb-3">
+              {product.activePromotion && (
+                <div className="d-inline-flex align-items-center flex-wrap gap-2 mb-2">
+                  <Badge bg="warning" text="dark" className="px-2 py-1 fw-bold">
+                    {product.activePromotion.badgeLabel}
+                  </Badge>
+                  <span className="small fw-semibold text-primary">
+                    {product.activePromotion.title}
+                  </span>
+                  <span className="small text-muted">
+                    &bull; Ends{' '}
+                    {new Date(product.activePromotion.endDate).toLocaleDateString('en-PK', {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </span>
+                </div>
+              )}
               <PriceDisplay
                 price={product.price}
                 discountPrice={product.discountPrice}

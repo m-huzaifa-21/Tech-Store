@@ -31,6 +31,7 @@ import {
   FiCheckCircle,
 } from 'react-icons/fi';
 import api from '../services/api';
+import { useTheme } from '../context/ThemeContext';
 import { formatCurrency } from '../components/PriceDisplay';
 
 const PIE_COLORS = ['#2563eb', '#0ea5e9', '#16a34a', '#d97706', '#6366f1', '#dc2626', '#64748b'];
@@ -63,10 +64,15 @@ function DarkTooltip({ active, payload, label }) {
 }
 
 function AdminDashboardPage() {
+  const { isDark } = useTheme();
   const [range, setRange] = useState('6m');
   const [data, setData] = useState(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  const gridStroke = isDark ? '#1f2937' : '#e2e8f0';
+  const axisStroke = isDark ? '#94a3b8' : '#64748b';
+  const topProdBarColor = isDark ? '#38bdf8' : '#0f172a';
 
   const fetchAnalytics = useCallback(async (selectedRange, isInitial = false) => {
     if (isInitial) setInitialLoading(true);
@@ -123,32 +129,32 @@ function AdminDashboardPage() {
       value: formatCurrency(stats.avgOrderValue || 0),
       pill: `${stats.totalOrders || 0} Orders`,
       icon: FiTrendingUp,
-      color: '#2563eb',
-      bg: '#eff6ff',
+      color: isDark ? '#60a5fa' : '#2563eb',
+      bg: isDark ? 'rgba(37, 99, 235, 0.18)' : '#eff6ff',
     },
     {
       label: 'Fulfillment Rate',
       value: `${stats.fulfillmentRate || 0}%`,
       pill: `${stats.pendingOrders || 0} Pending`,
       icon: FiShoppingBag,
-      color: '#0ea5e9',
-      bg: '#e0f2fe',
+      color: isDark ? '#38bdf8' : '#0ea5e9',
+      bg: isDark ? 'rgba(14, 165, 233, 0.18)' : '#e0f2fe',
     },
     {
       label: 'Customer Base',
       value: stats.totalCustomers || 0,
       pill: `${stats.totalSubscribers || 0} Subscribers`,
       icon: FiUsers,
-      color: '#7c3aed',
-      bg: '#f3e8ff',
+      color: isDark ? '#a78bfa' : '#7c3aed',
+      bg: isDark ? 'rgba(124, 58, 237, 0.18)' : '#f3e8ff',
     },
     {
       label: 'Catalog & Alerts',
       value: `${stats.totalProducts || 0} SKUs`,
       pill: `${stats.lowStockProducts || 0} Low Stock`,
       icon: FiBox,
-      color: '#0f172a',
-      bg: '#f1f5f9',
+      color: isDark ? '#e2e8f0' : '#0f172a',
+      bg: isDark ? 'rgba(148, 163, 184, 0.16)' : '#f1f5f9',
     },
   ];
 
@@ -244,10 +250,10 @@ function AdminDashboardPage() {
                           <stop offset="95%" stopColor="#2563eb" stopOpacity={0.01} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="label" fontSize={12} axisLine={false} tickLine={false} />
-                      <YAxis yAxisId="left" fontSize={12} axisLine={false} tickLine={false} />
-                      <YAxis yAxisId="right" orientation="right" allowDecimals={false} fontSize={12} axisLine={false} tickLine={false} />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
+                      <XAxis dataKey="label" fontSize={12} stroke={axisStroke} axisLine={false} tickLine={false} />
+                      <YAxis yAxisId="left" fontSize={12} stroke={axisStroke} axisLine={false} tickLine={false} />
+                      <YAxis yAxisId="right" orientation="right" allowDecimals={false} fontSize={12} stroke={axisStroke} axisLine={false} tickLine={false} />
                       <Tooltip content={<DarkTooltip />} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                       <Area
@@ -359,9 +365,9 @@ function AdminDashboardPage() {
                 <div style={{ width: '100%', height: 260 }}>
                   <ResponsiveContainer>
                     <BarChart data={categoryRevenue} layout="vertical" margin={{ left: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                      <XAxis type="number" fontSize={12} axisLine={false} tickLine={false} />
-                      <YAxis dataKey="category" type="category" width={130} fontSize={12} axisLine={false} tickLine={false} />
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={gridStroke} />
+                      <XAxis type="number" fontSize={12} stroke={axisStroke} axisLine={false} tickLine={false} />
+                      <YAxis dataKey="category" type="category" width={130} fontSize={12} stroke={axisStroke} axisLine={false} tickLine={false} />
                       <Tooltip content={<DarkTooltip />} />
                       <Bar dataKey="revenue" fill="#2563eb" radius={[0, 6, 6, 0]} maxBarSize={32} name="Revenue" />
                     </BarChart>
@@ -412,11 +418,11 @@ function AdminDashboardPage() {
               <div style={{ width: '100%', height: 260 }}>
                 <ResponsiveContainer>
                   <BarChart data={bestSellers} layout="vertical" margin={{ left: 10 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                    <XAxis type="number" fontSize={12} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="name" type="category" width={140} fontSize={11} axisLine={false} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={gridStroke} />
+                    <XAxis type="number" fontSize={12} stroke={axisStroke} axisLine={false} tickLine={false} />
+                    <YAxis dataKey="name" type="category" width={140} fontSize={11} stroke={axisStroke} axisLine={false} tickLine={false} />
                     <Tooltip content={<DarkTooltip />} />
-                    <Bar dataKey="sold" fill="#0f172a" radius={[0, 6, 6, 0]} maxBarSize={28} name="Units Sold" />
+                    <Bar dataKey="sold" fill={topProdBarColor} radius={[0, 6, 6, 0]} maxBarSize={28} name="Units Sold" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

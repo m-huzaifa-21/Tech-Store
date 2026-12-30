@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { FiCpu, FiShoppingCart, FiHeart, FiUser } from 'react-icons/fi';
 import SearchBar from './SearchBar';
+import ThemeToggle from './ThemeToggle';
 
 const CATEGORY_LINKS = [
   { label: 'All Products', to: '/products', slug: '' },
@@ -66,6 +67,10 @@ function Navbar({ user = null, cartCount = 0, onLogout }) {
             </div>
 
             <Nav className="ms-lg-4 align-items-lg-center gap-2 mt-2 mt-lg-0">
+              <div className="d-flex align-items-center">
+                <ThemeToggle />
+              </div>
+
               <Nav.Link
                 as={NavLink}
                 to="/wishlist"

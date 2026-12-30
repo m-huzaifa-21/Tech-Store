@@ -34,6 +34,7 @@ const TOP_BRANDS = ['Apple', 'Samsung', 'Sony', 'Dell', 'ASUS', 'Logitech', 'Can
 function HomePage() {
   const { addToCart, toggleWishlist, wishlistIds } = useCart();
   const [categories, setCategories] = useState([]);
+  const [activePromotions, setActivePromotions] = useState([]);
   const [collections, setCollections] = useState({
     bestSellers: [],
     latestArrivals: [],
@@ -59,11 +60,15 @@ function HomePage() {
   useEffect(() => {
     const fetchHomeData = async () => {
       try {
-        const [catRes, featRes] = await Promise.all([
+        const [catRes, featRes, promoRes] = await Promise.all([
           api.get('/categories'),
           api.get('/products/featured'),
+          api.get('/promotions/active').catch(() => ({ data: { promotions: [] } })),
         ]);
         setCategories(catRes.data.categories || []);
+        setActivePromotions(
+          (promoRes.data.promotions || []).filter((p) => p.showOnHomepage)
+        );
         setCollections({
           bestSellers: featRes.data.bestSellers || [],
           latestArrivals: featRes.data.latestArrivals || [],
@@ -340,36 +345,61 @@ function HomePage() {
         </Container>
       </section>
 
-      {/* Promotional Banner */}
-      <section className="py-4">
-        <Container>
-          <Card
-            className="border-0 text-white p-4 p-md-5 overflow-hidden position-relative"
-            style={{
-              background: 'linear-gradient(120deg, #0f172a 0%, #1e3a8a 100%)',
-            }}
-          >
-            <Row className="align-items-center g-3 position-relative">
-              <Col md={8}>
-                <Badge bg="info" text="dark" className="mb-2 fw-semibold">
-                  Use Code TECH10 at Checkout
-                </Badge>
-                <h3 className="fw-bold mb-2">
-                  Upgrade Your Workstation &amp; Gaming Setup
-                </h3>
-                <p className="text-light opacity-75 mb-0">
-                  Save up to Rs. 15,000 on 4K OLED monitors, mechanical keyboards, and flagship laptops.
-                </p>
-              </Col>
-              <Col md={4} className="text-md-end">
-                <Button as={Link} to="/products?category=laptops" variant="light" size="lg" className="fw-semibold">
-                  Explore Laptops
-                </Button>
-              </Col>
+      {/* Dynamic Promotional Campaigns & Banners */}
+      {activePromotions.length > 0 && (
+        <section className="py-4">
+          <Container>
+            <Row className="g-3">
+              {activePromotions.slice(0, 2).map((promo, idx) => (
+                <Col key={promo._id} lg={activePromotions.length === 1 ? 12 : 6}>
+                  <Card
+                    className="border-0 text-white p-4 h-100 overflow-hidden position-relative"
+                    style={{
+                      background:
+                        idx % 2 === 0
+                          ? 'linear-gradient(125deg, #0f172a 0%, #1d4ed8 100%)'
+                          : 'linear-gradient(125deg, #1e1b4b 0%, #0369a1 100%)',
+                    }}
+                  >
+                    <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                      <Badge bg="warning" text="dark" className="fw-bold px-2 py-1">
+                        {promo.badgeLabel}
+                      </Badge>
+                      <small className="text-light opacity-75">
+                        Ends{' '}
+                        {new Date(promo.endDate).toLocaleDateString('en-PK', {
+                          month: 'short',
+                          day: 'numeric',
+                        })}
+                      </small>
+                    </div>
+                    <h3 className="h4 fw-bold mb-2">{promo.title}</h3>
+                    <p className="small text-light opacity-75 mb-3 flex-grow-1">
+                      {promo.description}
+                    </p>
+                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                      <span className="fw-bold text-info">
+                        {promo.discountType === 'percentage'
+                          ? `Save ${promo.discountValue}% OFF`
+                          : `Flat Rs. ${Number(promo.discountValue).toLocaleString()} OFF`}
+                      </span>
+                      <Button
+                        as={Link}
+                        to="/products?onSale=true"
+                        variant="light"
+                        size="sm"
+                        className="fw-semibold"
+                      >
+                        Shop Offer
+                      </Button>
+                    </div>
+                  </Card>
+                </Col>
+              ))}
             </Row>
-          </Card>
-        </Container>
-      </section>
+          </Container>
+        </section>
+      )}
 
       {/* Recently Viewed Products */}
       {recentlyViewed.length > 0 && (

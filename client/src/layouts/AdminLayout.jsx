@@ -5,6 +5,7 @@ import { FiMenu, FiUser, FiExternalLink } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import AdminSidebar from '../components/AdminSidebar';
 import PageTransition from '../components/PageTransition';
+import ThemeToggle from '../components/ThemeToggle';
 import { useAuth } from '../hooks/useAuth';
 
 const SECTION_TITLES = {
@@ -15,6 +16,7 @@ const SECTION_TITLES = {
   '/admin/orders': 'Order Fulfillment',
   '/admin/users': 'Customers',
   '/admin/inventory': 'Inventory Control',
+  '/admin/promotions': 'Promotions & Sales',
   '/admin/coupons': 'Promo Coupons',
   '/admin/reviews': 'Review Moderation',
   '/admin/messages': 'Inbox & Subscribers',
@@ -77,6 +79,8 @@ function AdminLayout() {
           </div>
 
           <div className="d-flex align-items-center gap-2">
+            <ThemeToggle showLabel />
+
             <Button
               as={Link}
               to="/"

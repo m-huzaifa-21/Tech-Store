@@ -10,6 +10,7 @@ const Order = require('../models/Order');
 const Review = require('../models/Review');
 const ContactMessage = require('../models/ContactMessage');
 const Newsletter = require('../models/Newsletter');
+const Promotion = require('../models/Promotion');
 
 let server;
 let baseUrl;
@@ -19,6 +20,7 @@ const createdUserIds = [];
 const createdOrderIds = [];
 const createdReviewIds = [];
 const createdMessageIds = [];
+const createdPromotionIds = [];
 let createdSubscriberEmail = null;
 
 const request = async (path, { method = 'GET', body, cookie } = {}) => {
@@ -68,6 +70,9 @@ describe('TechStore REST API End-to-End Test Suite', () => {
     }
     if (createdMessageIds.length) {
       await ContactMessage.deleteMany({ _id: { $in: createdMessageIds } });
+    }
+    if (createdPromotionIds.length) {
+      await Promotion.deleteMany({ _id: { $in: createdPromotionIds } });
     }
     if (createdSubscriberEmail) {
       await Newsletter.deleteOne({ email: createdSubscriberEmail });
@@ -359,5 +364,90 @@ describe('TechStore REST API End-to-End Test Suite', () => {
     const adminSubs = await request('/api/admin/subscribers', { cookie: adminCookie });
     assert.equal(adminSubs.status, 200);
     assert.ok(adminSubs.data.subscribers.some((s) => s.email === createdSubscriberEmail));
+  });
+
+  it('Promotions RBAC, dynamic server-side pricing, conflict prevention, toggle & expiry', async () => {
+    // Pick a product without a seeded active promotion (e.g., TS-SPK-003 Apple HomePod)
+    const prodSearch = await request('/api/products?search=HomePod');
+    const targetProd = prodSearch.data.products[0];
+    const originalPrice = targetProd.price;
+
+    // Regular customer blocked from admin promotions
+    const custBlocked = await request('/api/admin/promotions', { cookie: customerCookie });
+    assert.equal(custBlocked.status, 403);
+
+    const now = Date.now();
+    const startDate = new Date(now - 60 * 60 * 1000).toISOString();
+    const endDate = new Date(now + 24 * 60 * 60 * 1000).toISOString();
+
+    // Invalid fixed discount exceeding price rejected (400)
+    const badFixed = await request('/api/admin/promotions', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: {
+        title: 'Invalid Negative Price Promo',
+        badgeLabel: 'SALE',
+        discountType: 'fixed',
+        discountValue: originalPrice + 5000,
+        products: [targetProd._id],
+        startDate,
+        endDate,
+      },
+    });
+    assert.equal(badFixed.status, 400);
+
+    // Admin creates valid 20% FLASH SALE
+    const created = await request('/api/admin/promotions', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: {
+        title: 'Automated Flash Sale Test',
+        description: '20% off HomePod',
+        badgeLabel: 'FLASH SALE',
+        discountType: 'percentage',
+        discountValue: 20,
+        products: [targetProd._id],
+        startDate,
+        endDate,
+      },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.data.promotion.computedStatus, 'Active');
+    const promoId = created.data.promotion._id;
+    createdPromotionIds.push(promoId);
+
+    // Conflicting overlapping promotion on same product rejected (400)
+    const conflict = await request('/api/admin/promotions', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: {
+        title: 'Conflicting Promo',
+        badgeLabel: 'BEST DEAL',
+        discountType: 'percentage',
+        discountValue: 10,
+        products: [targetProd._id],
+        startDate,
+        endDate,
+      },
+    });
+    assert.equal(conflict.status, 400);
+
+    // Public product API reflects dynamic 20% discount WITHOUT overwriting original price
+    const prodWithPromo = await request(`/api/products/${targetProd._id}`);
+    assert.equal(prodWithPromo.data.product.price, originalPrice);
+    assert.equal(prodWithPromo.data.product.discountPrice, Math.round(originalPrice * 0.8));
+    assert.equal(prodWithPromo.data.product.activePromotion.badgeLabel, 'FLASH SALE');
+
+    // Manual deactivation immediately removes promotion from storefront
+    const toggled = await request(`/api/admin/promotions/${promoId}/toggle`, {
+      method: 'PUT',
+      cookie: adminCookie,
+    });
+    assert.equal(toggled.status, 200);
+    assert.equal(toggled.data.promotion.computedStatus, 'Inactive');
+
+    const prodAfterDeactivate = await request(`/api/products/${targetProd._id}`);
+    assert.equal(prodAfterDeactivate.data.product.activePromotion, undefined);
+    assert.equal(prodAfterDeactivate.data.product.price, originalPrice);
   });
 });

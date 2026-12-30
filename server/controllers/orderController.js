@@ -6,8 +6,11 @@ const Coupon = require('../models/Coupon');
 const {
   FREE_SHIPPING_THRESHOLD,
   FLAT_SHIPPING_COST,
-  getEffectivePrice,
 } = require('./cartController');
+const {
+  getActivePromotionMap,
+  getEffectivePriceWithPromo,
+} = require('../services/promotionService');
 
 const generateOrderNumber = () => {
   const now = new Date();
@@ -68,10 +71,15 @@ const validateCoupon = async (req, res, next) => {
       throw new Error('Your cart is empty');
     }
 
+    const validProductIds = cart.items
+      .filter((i) => i.product && i.product.isActive)
+      .map((i) => i.product._id);
+    const promoMap = await getActivePromotionMap(validProductIds);
+
     let subtotal = 0;
     for (const item of cart.items) {
       if (item.product && item.product.isActive) {
-        subtotal += getEffectivePrice(item.product) * item.quantity;
+        subtotal += getEffectivePriceWithPromo(item.product, promoMap) * item.quantity;
       }
     }
 
@@ -116,6 +124,11 @@ const createOrder = async (req, res, next) => {
     const orderItems = [];
     let subtotal = 0;
 
+    const cartProductIds = cart.items
+      .filter((i) => i.product)
+      .map((i) => i.product._id);
+    const promoMap = await getActivePromotionMap(cartProductIds);
+
     // 1. Validate & atomically reserve stock for every cart item
     for (const item of cart.items) {
       const product = item.product;
@@ -139,7 +152,7 @@ const createOrder = async (req, res, next) => {
 
       reservedItems.push({ productId: product._id, quantity: item.quantity });
 
-      const unitPrice = getEffectivePrice(updatedProduct);
+      const unitPrice = getEffectivePriceWithPromo(updatedProduct, promoMap);
       const lineTotal = Math.round(unitPrice * item.quantity);
       subtotal += lineTotal;
 

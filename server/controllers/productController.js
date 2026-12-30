@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
+const { applyPromotionsToProducts } = require('../services/promotionService');
 
 // @desc    Get all active products with filtering, search, sorting, pagination
 // @route   GET /api/products
@@ -95,9 +96,11 @@ const getProducts = async (req, res, next) => {
       Product.distinct('brand', { isActive: true }),
     ]);
 
+    const enrichedProducts = await applyPromotionsToProducts(products);
+
     res.status(200).json({
       success: true,
-      products,
+      products: enrichedProducts,
       page: pageNum,
       pages: Math.ceil(total / limitNum),
       total,
@@ -132,12 +135,19 @@ const getFeaturedCollections = async (req, res, next) => {
         .limit(8),
     ]);
 
+    const [enrichedBest, enrichedLatest, enrichedOffers, enrichedRec] = await Promise.all([
+      applyPromotionsToProducts(bestSellers),
+      applyPromotionsToProducts(latestArrivals),
+      applyPromotionsToProducts(specialOffers),
+      applyPromotionsToProducts(recommended),
+    ]);
+
     res.status(200).json({
       success: true,
-      bestSellers,
-      latestArrivals,
-      specialOffers,
-      recommended,
+      bestSellers: enrichedBest,
+      latestArrivals: enrichedLatest,
+      specialOffers: enrichedOffers,
+      recommended: enrichedRec,
     });
   } catch (error) {
     next(error);
@@ -161,7 +171,8 @@ const searchProducts = async (req, res, next) => {
       .select('name slug brand price discountPrice images stock rating')
       .limit(10);
 
-    res.status(200).json({ success: true, products });
+    const enriched = await applyPromotionsToProducts(products);
+    res.status(200).json({ success: true, products: enriched });
   } catch (error) {
     next(error);
   }
@@ -191,10 +202,15 @@ const getProductById = async (req, res, next) => {
       .populate('category', 'name slug')
       .limit(4);
 
+    const [enrichedProduct, enrichedRelated] = await Promise.all([
+      applyPromotionsToProducts(product),
+      applyPromotionsToProducts(relatedProducts),
+    ]);
+
     res.status(200).json({
       success: true,
-      product,
-      relatedProducts,
+      product: enrichedProduct,
+      relatedProducts: enrichedRelated,
     });
   } catch (error) {
     next(error);

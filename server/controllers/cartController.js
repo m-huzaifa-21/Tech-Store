@@ -1,5 +1,9 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
+const {
+  getActivePromotionMap,
+  getEffectivePriceWithPromo,
+} = require('../services/promotionService');
 
 const FREE_SHIPPING_THRESHOLD = 50000;
 const FLAT_SHIPPING_COST = 500;
@@ -40,6 +44,9 @@ const formatCartResponse = async (cartDoc) => {
 
   let changed = validItems.length !== cartDoc.items.length;
 
+  const productIds = validItems.map((i) => i.product._id);
+  const promoMap = await getActivePromotionMap(productIds);
+
   const formattedItems = [];
   let subtotal = 0;
   let productSavings = 0;
@@ -60,7 +67,7 @@ const formatCartResponse = async (cartDoc) => {
       changed = true;
     }
 
-    const unitPrice = getEffectivePrice(product);
+    const unitPrice = getEffectivePriceWithPromo(product, promoMap);
     const lineTotal = Number((unitPrice * qty).toFixed(2));
     const lineSavings = Number(((product.price - unitPrice) * qty).toFixed(2));
 

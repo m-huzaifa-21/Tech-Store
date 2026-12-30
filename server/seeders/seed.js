@@ -5,6 +5,7 @@ const User = require('../models/User');
 const Category = require('../models/Category');
 const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
+const Promotion = require('../models/Promotion');
 
 const categoriesData = [
   {
@@ -726,6 +727,54 @@ const seedDatabase = async () => {
       );
     }
     console.log(`Seeded ${couponsData.length} sample promo coupons (TECH10, WELCOME2000).`);
+
+    // 5. Seed Sample Active Promotions (idempotent by title)
+    const flashProducts = await Product.find({
+      SKU: { $in: ['TS-GAM-001', 'TS-AUD-001', 'TS-AUD-002', 'TS-ACC-001'] },
+    }).select('_id');
+    const flagshipProducts = await Product.find({
+      SKU: { $in: ['TS-PHN-001', 'TS-LAP-001', 'TS-MON-001'] },
+    }).select('_id');
+
+    const now = new Date();
+    const inThirtyDays = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const samplePromotions = [
+      {
+        title: 'Gaming & Audio Flash Sale',
+        description: 'Save 15% on PlayStation 5 Slim, Sony WH-1000XM5, AirPods Pro 2, and Logitech MX Master 3S with nationwide COD.',
+        badgeLabel: 'FLASH SALE',
+        discountType: 'percentage',
+        discountValue: 15,
+        products: flashProducts.map((p) => p._id),
+        showOnHomepage: true,
+        startDate: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+        endDate: inThirtyDays,
+        isActive: true,
+      },
+      {
+        title: 'Flagship Tech Limited Offer',
+        description: 'Flat Rs. 25,000 off selected flagship smartphones, M4 MacBooks, and 4K Nano IPS monitors.',
+        badgeLabel: 'LIMITED TIME OFFER',
+        discountType: 'fixed',
+        discountValue: 25000,
+        products: flagshipProducts.map((p) => p._id),
+        showOnHomepage: true,
+        startDate: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+        endDate: inThirtyDays,
+        isActive: true,
+      },
+    ];
+
+    for (const promo of samplePromotions) {
+      if (promo.products.length > 0) {
+        await Promotion.findOneAndUpdate(
+          { title: promo.title },
+          { $setOnInsert: promo },
+          { upsert: true, returnDocument: 'after' }
+        );
+      }
+    }
+    console.log(`Seeded ${samplePromotions.length} sample active promotions.`);
 
     console.log('Database seeding completed successfully!');
     await mongoose.connection.close();
