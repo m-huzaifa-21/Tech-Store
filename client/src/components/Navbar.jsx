@@ -1,25 +1,32 @@
+import { useState } from 'react';
 import { Navbar as BsNavbar, Nav, Container, Badge, Button, Dropdown } from 'react-bootstrap';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { FiCpu, FiShoppingCart, FiHeart, FiUser } from 'react-icons/fi';
 import SearchBar from './SearchBar';
 
 const CATEGORY_LINKS = [
-  { label: 'All Products', to: '/products' },
-  { label: 'Smartphones', to: '/products?category=smartphones' },
-  { label: 'Laptops', to: '/products?category=laptops' },
-  { label: 'Gaming', to: '/products?category=gaming' },
-  { label: 'Headphones', to: '/products?category=headphones-earphones' },
-  { label: 'Smart Watches', to: '/products?category=smart-watches' },
-  { label: 'Tablets', to: '/products?category=tablets' },
-  { label: 'Accessories', to: '/products?category=computer-accessories' },
-  { label: 'Cameras', to: '/products?category=cameras' },
-  { label: 'Monitors', to: '/products?category=monitors' },
-  { label: 'Speakers', to: '/products?category=speakers' },
+  { label: 'All Products', to: '/products', slug: '' },
+  { label: 'Smartphones', to: '/products?category=smartphones', slug: 'smartphones' },
+  { label: 'Laptops', to: '/products?category=laptops', slug: 'laptops' },
+  { label: 'Gaming', to: '/products?category=gaming', slug: 'gaming' },
+  { label: 'Headphones', to: '/products?category=headphones-earphones', slug: 'headphones-earphones' },
+  { label: 'Smart Watches', to: '/products?category=smart-watches', slug: 'smart-watches' },
+  { label: 'Tablets', to: '/products?category=tablets', slug: 'tablets' },
+  { label: 'Accessories', to: '/products?category=computer-accessories', slug: 'computer-accessories' },
+  { label: 'Cameras', to: '/products?category=cameras', slug: 'cameras' },
+  { label: 'Monitors', to: '/products?category=monitors', slug: 'monitors' },
+  { label: 'Speakers', to: '/products?category=speakers', slug: 'speakers' },
 ];
 
 function Navbar({ user = null, cartCount = 0, onLogout }) {
+  const [hoveredCat, setHoveredCat] = useState(null);
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const activeSlug = location.pathname === '/products' ? params.get('category') || '' : null;
+
   return (
-    <header className="sticky-top">
+    <header className="sticky-top ts-site-header">
       {/* Announcement Bar */}
       <div className="ts-announcement-bar">
         <Container className="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -39,7 +46,13 @@ function Navbar({ user = null, cartCount = 0, onLogout }) {
       <BsNavbar expand="lg" className="ts-navbar py-2">
         <Container>
           <BsNavbar.Brand as={Link} to="/" className="ts-brand me-4">
-            <FiCpu className="ts-brand-accent" size={24} />
+            <motion.span
+              whileHover={{ rotate: 12, scale: 1.08 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+              className="d-inline-flex"
+            >
+              <FiCpu className="ts-brand-accent" size={24} />
+            </motion.span>
             <span>
               Tech<span className="ts-brand-accent">Store</span>
             </span>
@@ -70,9 +83,16 @@ function Navbar({ user = null, cartCount = 0, onLogout }) {
                 <FiShoppingCart size={18} />
                 <span className="d-lg-none">Cart</span>
                 {cartCount > 0 && (
-                  <Badge bg="primary" pill className="ms-1">
-                    {cartCount}
-                  </Badge>
+                  <motion.span
+                    key={cartCount}
+                    initial={{ scale: 0.6 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+                  >
+                    <Badge bg="primary" pill className="ms-1">
+                      {cartCount}
+                    </Badge>
+                  </motion.span>
                 )}
               </Nav.Link>
 
@@ -122,15 +142,42 @@ function Navbar({ user = null, cartCount = 0, onLogout }) {
         </Container>
       </BsNavbar>
 
-      {/* Category Navigation Strip */}
-      <div className="ts-category-strip d-none d-md-block">
+      {/* Animated Sliding-Pill Category Strip */}
+      <div
+        className="ts-category-strip d-none d-md-block py-2"
+        onMouseLeave={() => setHoveredCat(null)}
+      >
         <Container>
-          <div className="d-flex align-items-center">
-            {CATEGORY_LINKS.map((cat) => (
-              <Link key={cat.label} to={cat.to}>
-                {cat.label}
-              </Link>
-            ))}
+          <div className="d-flex align-items-center gap-1">
+            {CATEGORY_LINKS.map((cat) => {
+              const isActive = activeSlug !== null && activeSlug === cat.slug;
+              const isHovered = hoveredCat === cat.label;
+
+              return (
+                <Link
+                  key={cat.label}
+                  to={cat.to}
+                  onMouseEnter={() => setHoveredCat(cat.label)}
+                  className={`ts-cat-nav-item ${isActive ? 'is-active' : ''}`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="ts-nav-active-pill"
+                      className="ts-cat-active-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  {!isActive && isHovered && (
+                    <motion.span
+                      layoutId="ts-nav-hover-pill"
+                      className="ts-cat-hover-pill"
+                      transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+                    />
+                  )}
+                  <span>{cat.label}</span>
+                </Link>
+              );
+            })}
           </div>
         </Container>
       </div>

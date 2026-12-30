@@ -94,8 +94,8 @@ function SearchBar({ placeholder = 'Search laptops, smartphones, headphones...' 
 
       {open && (
         <ListGroup
-          className="position-absolute start-0 end-0 mt-1 shadow-lg border rounded-3 overflow-hidden"
-          style={{ zIndex: 1050, maxHeight: 360, overflowY: 'auto' }}
+          className="position-absolute start-0 end-0 mt-1 shadow-lg border rounded-3 overflow-hidden bg-white"
+          style={{ zIndex: 1060, maxHeight: 360, overflowY: 'auto', backgroundColor: '#ffffff' }}
         >
           {results.length === 0 ? (
             <ListGroup.Item className="small text-muted py-3 text-center">

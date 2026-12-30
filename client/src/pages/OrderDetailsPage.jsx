@@ -8,6 +8,7 @@ import Breadcrumbs from '../components/Breadcrumbs';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import ConfirmModal from '../components/ConfirmModal';
+import PageTransition from '../components/PageTransition';
 import { formatCurrency } from '../components/PriceDisplay';
 import { printOrderInvoice } from '../utils/printInvoice';
 
@@ -71,7 +72,8 @@ function OrderDetailsPage() {
   const canCancel = ['Pending', 'Confirmed'].includes(order.orderStatus);
 
   return (
-    <Container className="py-4">
+    <PageTransition>
+      <Container className="py-4">
       <Breadcrumbs
         items={[
           { label: 'My Orders', to: '/my-orders' },
@@ -125,19 +127,20 @@ function OrderDetailsPage() {
         ) : (
           <Row className="g-2 text-center">
             {TIMELINE_STEPS.map((step, idx) => {
-              const completed = idx <= currentStepIdx;
+              const isCurrent = idx === currentStepIdx;
+              const isDone = idx < currentStepIdx;
               return (
                 <Col key={step} xs={6} sm={4} md={2}>
                   <div
-                    className={`p-2 rounded-3 border h-100 ${
-                      completed
-                        ? 'bg-primary bg-opacity-10 border-primary text-primary'
-                        : 'bg-light text-muted'
+                    className={`ts-stepper-item h-100 ${
+                      isCurrent ? 'is-current' : isDone ? 'is-done' : 'text-muted'
                     }`}
                   >
                     <FiCheckCircle
                       size={20}
-                      className={completed ? 'text-primary mb-1' : 'text-secondary opacity-50 mb-1'}
+                      className={`mb-1 ${
+                        isCurrent ? 'text-white' : isDone ? 'text-primary' : 'text-secondary opacity-50'
+                      }`}
                     />
                     <div className="small fw-semibold">{step}</div>
                   </div>
@@ -270,7 +273,8 @@ function OrderDetailsPage() {
         onConfirm={handleCancelOrder}
         onCancel={() => setShowCancelModal(false)}
       />
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }
 

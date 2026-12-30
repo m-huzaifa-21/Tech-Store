@@ -6,6 +6,7 @@ import api from '../services/api';
 import Breadcrumbs from '../components/Breadcrumbs';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
+import PageTransition from '../components/PageTransition';
 import { formatCurrency } from '../components/PriceDisplay';
 
 const STATUS_VARIANTS = {
@@ -31,9 +32,15 @@ function MyOrdersPage() {
   }, []);
 
   return (
-    <Container className="py-4">
-      <Breadcrumbs items={[{ label: 'My Orders' }]} />
-      <h1 className="h3 fw-bold mb-4">My Orders</h1>
+    <PageTransition>
+      <Container className="py-4">
+        <Breadcrumbs items={[{ label: 'My Orders' }]} />
+        <div className="mb-4">
+          <h1 className="h3 fw-bold mb-1">My Orders</h1>
+          <p className="text-muted small mb-0">
+            Track your Cash on Delivery shipments and download invoices
+          </p>
+        </div>
 
       {loading ? (
         <LoadingSpinner message="Loading your orders..." />
@@ -101,7 +108,8 @@ function MyOrdersPage() {
           </Table>
         </Card>
       )}
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }
 

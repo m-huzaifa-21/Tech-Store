@@ -43,7 +43,12 @@ function AdminInventoryPage() {
 
   return (
     <div>
-      <h2 className="h4 fw-bold mb-4">Inventory Management</h2>
+      <div className="mb-4">
+        <h2 className="h4 fw-bold mb-1">Inventory Control</h2>
+        <p className="text-muted small mb-0">
+          Monitor low-stock or out-of-stock SKUs and update quantities in real time
+        </p>
+      </div>
 
       <Card className="p-3 mb-4">
         <Row className="g-2">

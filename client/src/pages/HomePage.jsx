@@ -8,9 +8,9 @@ import {
   Badge,
   Form,
   InputGroup,
-  Nav,
 } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { toast } from 'react-toastify';
 import {
   FiArrowRight,
@@ -300,20 +300,25 @@ function HomePage() {
       <section className="py-4">
         <Container>
           <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-            <Nav
-              variant="pills"
-              activeKey={activeTab}
-              onSelect={(k) => k && setActiveTab(k)}
-              className="gap-2"
-            >
+            <div className="ts-segment-group flex-wrap">
               {tabItems.map((tab) => (
-                <Nav.Item key={tab.key}>
-                  <Nav.Link eventKey={tab.key} className="fw-semibold small px-3">
-                    {tab.label}
-                  </Nav.Link>
-                </Nav.Item>
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={`ts-segment-btn ${activeTab === tab.key ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab(tab.key)}
+                >
+                  {activeTab === tab.key && (
+                    <motion.span
+                      layoutId="home-showcase-pill"
+                      className="ts-segment-pill"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                    />
+                  )}
+                  {tab.label}
+                </button>
               ))}
-            </Nav>
+            </div>
 
             <Link
               to={activeTabMeta.link}

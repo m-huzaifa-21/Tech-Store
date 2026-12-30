@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Card, Row, Col, Table, Badge, Button, ButtonGroup, ProgressBar } from 'react-bootstrap';
+import { Card, Row, Col, Table, Badge, Button, ProgressBar } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -18,7 +19,6 @@ import {
   Legend,
 } from 'recharts';
 import {
-  FiDollarSign,
   FiShoppingBag,
   FiUsers,
   FiBox,
@@ -27,6 +27,8 @@ import {
   FiRefreshCw,
   FiMapPin,
   FiMail,
+  FiArrowUpRight,
+  FiCheckCircle,
 } from 'react-icons/fi';
 import api from '../services/api';
 import { formatCurrency } from '../components/PriceDisplay';
@@ -34,10 +36,10 @@ import { formatCurrency } from '../components/PriceDisplay';
 const PIE_COLORS = ['#2563eb', '#0ea5e9', '#16a34a', '#d97706', '#6366f1', '#dc2626', '#64748b'];
 
 const RANGE_OPTIONS = [
-  { key: '30d', label: '30 Days' },
-  { key: '90d', label: '90 Days' },
-  { key: '6m', label: '6 Months' },
-  { key: 'all', label: 'All Time' },
+  { key: '30d', label: '30D' },
+  { key: '90d', label: '90D' },
+  { key: '6m', label: '6M' },
+  { key: 'all', label: 'ALL' },
 ];
 
 function DarkTooltip({ active, payload, label }) {
@@ -73,7 +75,7 @@ function AdminDashboardPage() {
       const res = await api.get('/admin/dashboard', { params: { range: selectedRange } });
       setData(res.data);
     } catch {
-      // retain previous data smoothly on transient failure
+      // retain previous data smoothly
     } finally {
       setInitialLoading(false);
       setRefreshing(false);
@@ -88,74 +90,21 @@ function AdminDashboardPage() {
   if (initialLoading) {
     return (
       <div>
-        <div className="ts-skeleton mb-4" style={{ height: 36, width: 260 }} />
-        <Row className="g-3 mb-4">
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <Col key={n} sm={6} lg={4} xl={2}>
-              <div className="ts-skeleton" style={{ height: 108 }} />
-            </Col>
-          ))}
+        <div className="ts-skeleton mb-4" style={{ height: 42, width: 300 }} />
+        <Row className="g-4 mb-4">
+          <Col lg={8}><div className="ts-skeleton" style={{ height: 360 }} /></Col>
+          <Col lg={4}><div className="ts-skeleton" style={{ height: 360 }} /></Col>
         </Row>
-        <Row className="g-4">
-          <Col lg={8}><div className="ts-skeleton" style={{ height: 320 }} /></Col>
-          <Col lg={4}><div className="ts-skeleton" style={{ height: 320 }} /></Col>
+        <Row className="g-3">
+          {[1, 2, 3, 4].map((n) => (
+            <Col key={n} sm={6} lg={3}><div className="ts-skeleton" style={{ height: 110 }} /></Col>
+          ))}
         </Row>
       </div>
     );
   }
 
   const stats = data?.stats || {};
-  const kpiCards = [
-    {
-      label: 'Total Revenue',
-      value: formatCurrency(stats.totalRevenue || 0),
-      sub: `COD Collected: ${stats.codCollectionRate || 0}%`,
-      icon: FiDollarSign,
-      color: '#16a34a',
-      bg: '#dcfce7',
-    },
-    {
-      label: 'Avg Order Value',
-      value: formatCurrency(stats.avgOrderValue || 0),
-      sub: `${stats.totalOrders || 0} orders in period`,
-      icon: FiTrendingUp,
-      color: '#2563eb',
-      bg: '#eff6ff',
-    },
-    {
-      label: 'Fulfillment Rate',
-      value: `${stats.fulfillmentRate || 0}%`,
-      sub: `${stats.pendingOrders || 0} pending dispatch`,
-      icon: FiShoppingBag,
-      color: '#0ea5e9',
-      bg: '#e0f2fe',
-    },
-    {
-      label: 'Customers',
-      value: stats.totalCustomers || 0,
-      sub: `${stats.totalSubscribers || 0} newsletter subs`,
-      icon: FiUsers,
-      color: '#7c3aed',
-      bg: '#f3e8ff',
-    },
-    {
-      label: 'Active Catalog',
-      value: stats.totalProducts || 0,
-      sub: `${stats.outOfStockProducts || 0} out of stock`,
-      icon: FiBox,
-      color: '#0f172a',
-      bg: '#f1f5f9',
-    },
-    {
-      label: 'Alerts & Inbox',
-      value: (stats.lowStockProducts || 0) + (stats.unreadMessages || 0),
-      sub: `${stats.lowStockProducts || 0} low stock · ${stats.unreadMessages || 0} new msgs`,
-      icon: FiAlertTriangle,
-      color: '#dc2626',
-      bg: '#fee2e2',
-    },
-  ];
-
   const monthlySales = data?.monthlySales || [];
   const statusDist = data?.orderStatusDistribution || [];
   const categoryRevenue = data?.categoryRevenue || [];
@@ -168,28 +117,80 @@ function AdminDashboardPage() {
   const lowStockList = data?.lowStockList || [];
   const recentOrders = data?.recentOrders || [];
 
+  const secondaryMetrics = [
+    {
+      label: 'Avg Order Value',
+      value: formatCurrency(stats.avgOrderValue || 0),
+      pill: `${stats.totalOrders || 0} Orders`,
+      icon: FiTrendingUp,
+      color: '#2563eb',
+      bg: '#eff6ff',
+    },
+    {
+      label: 'Fulfillment Rate',
+      value: `${stats.fulfillmentRate || 0}%`,
+      pill: `${stats.pendingOrders || 0} Pending`,
+      icon: FiShoppingBag,
+      color: '#0ea5e9',
+      bg: '#e0f2fe',
+    },
+    {
+      label: 'Customer Base',
+      value: stats.totalCustomers || 0,
+      pill: `${stats.totalSubscribers || 0} Subscribers`,
+      icon: FiUsers,
+      color: '#7c3aed',
+      bg: '#f3e8ff',
+    },
+    {
+      label: 'Catalog & Alerts',
+      value: `${stats.totalProducts || 0} SKUs`,
+      pill: `${stats.lowStockProducts || 0} Low Stock`,
+      icon: FiBox,
+      color: '#0f172a',
+      bg: '#f1f5f9',
+    },
+  ];
+
   return (
-    <div className="ts-fade-up">
-      {/* Header + Time Range Controls */}
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.32 }}
+    >
+      {/* Capitalio-Style Top Greeting & Controls Bar */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-          <h2 className="h4 fw-bold mb-1">Store Analytics &amp; Overview</h2>
+          <h2 className="h4 fw-bold mb-1" style={{ letterSpacing: '-0.02em' }}>
+            Executive Store Overview
+          </h2>
           <p className="text-muted small mb-0">
-            Real-time MongoDB revenue, COD collection, category mix, and regional demand
+            Revenue performance, COD collection health, category allocation &amp; live orders
           </p>
         </div>
+
         <div className="d-flex align-items-center gap-2 flex-wrap">
-          <ButtonGroup size="sm">
+          {/* Motion Segmented Control */}
+          <div className="ts-segment-group">
             {RANGE_OPTIONS.map((opt) => (
-              <Button
+              <button
                 key={opt.key}
-                variant={range === opt.key ? 'primary' : 'outline-secondary'}
+                type="button"
+                className={`ts-segment-btn ${range === opt.key ? 'is-active' : ''}`}
                 onClick={() => setRange(opt.key)}
               >
+                {range === opt.key && (
+                  <motion.span
+                    layoutId="admin-range-pill"
+                    className="ts-segment-pill"
+                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                  />
+                )}
                 {opt.label}
-              </Button>
+              </button>
             ))}
-          </ButtonGroup>
+          </div>
+
           <Button
             variant="outline-navy"
             size="sm"
@@ -197,96 +198,56 @@ function AdminDashboardPage() {
             onClick={() => fetchAnalytics(range, false)}
             className="d-inline-flex align-items-center gap-1"
           >
-            <FiRefreshCw size={14} className={refreshing ? 'spin' : ''} />
+            <FiRefreshCw size={14} />
             <span>{refreshing ? 'Syncing...' : 'Refresh'}</span>
           </Button>
         </div>
       </div>
 
       <div className="ts-analytics-fade" style={{ opacity: refreshing ? 0.65 : 1 }}>
-        {/* Executive KPI Cards */}
-        <Row className="g-3 mb-4">
-          {kpiCards.map(({ label, value, sub, icon: Icon, color, bg }) => (
-            <Col key={label} sm={6} lg={4} xl={2}>
-              <Card className="p-3 h-100 ts-kpi-card">
-                <div className="d-flex justify-content-between align-items-start mb-2">
-                  <span className="text-muted small fw-medium">{label}</span>
-                  <div
-                    className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                    style={{ width: 34, height: 34, backgroundColor: bg, color }}
-                  >
-                    <Icon size={16} />
-                  </div>
-                </div>
-                <div className="h5 fw-bold mb-1">{value}</div>
-                <div className="text-muted" style={{ fontSize: '0.73rem' }}>
-                  {sub}
-                </div>
-              </Card>
-            </Col>
-          ))}
-        </Row>
-
-        {/* COD Payment Collection Progress Bar */}
-        <Card className="p-3 p-md-4 mb-4">
-          <Row className="align-items-center g-3">
-            <Col md={4}>
-              <div className="small text-muted fw-semibold">COD Collection Breakdown</div>
-              <div className="d-flex align-items-baseline gap-2 mt-1">
-                <span className="h5 fw-bold text-success mb-0">
-                  {formatCurrency(stats.paidRevenue || 0)}
-                </span>
-                <span className="small text-muted">collected</span>
-              </div>
-            </Col>
-            <Col md={5}>
-              <div className="d-flex justify-content-between small mb-1">
-                <span className="text-muted">Collection Rate</span>
-                <span className="fw-semibold">{stats.codCollectionRate || 0}%</span>
-              </div>
-              <ProgressBar
-                now={stats.codCollectionRate || 0}
-                variant="success"
-                style={{ height: 10, borderRadius: 999 }}
-              />
-            </Col>
-            <Col md={3} className="text-md-end">
-              <div className="small text-muted">Pending COD Receivable</div>
-              <div className="fw-bold text-warning">
-                {formatCurrency(stats.pendingCodRevenue || 0)}
-              </div>
-            </Col>
-          </Row>
-        </Card>
-
-        {/* Charts Row 1: Revenue + Orders ComposedChart & Status Donut */}
+        {/* Row 1: Hero Revenue Portfolio Card + COD Allocation Card (Capitalio Layout) */}
         <Row className="g-4 mb-4">
           <Col lg={8}>
             <Card className="p-4 h-100">
-              <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="h6 fw-bold mb-0">Revenue (PKR) &amp; Order Volume Trend</h5>
-                <Badge bg="light" text="dark" className="border fw-normal">
-                  {RANGE_OPTIONS.find((r) => r.key === range)?.label}
-                </Badge>
+              <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                  <div className="text-muted small fw-medium mb-1">Gross Store Revenue (PKR)</div>
+                  <div className="d-flex align-items-baseline flex-wrap gap-2">
+                    <span className="display-6 fw-bold text-dark" style={{ letterSpacing: '-0.03em' }}>
+                      {formatCurrency(stats.totalRevenue || 0)}
+                    </span>
+                    <Badge
+                      bg="success"
+                      className="bg-opacity-10 text-success border border-success border-opacity-25 fw-semibold px-2 py-1 d-inline-flex align-items-center gap-1"
+                    >
+                      <FiCheckCircle size={12} /> {stats.codCollectionRate || 0}% COD Collected
+                    </Badge>
+                  </div>
+                </div>
+                <div className="text-md-end small">
+                  <div className="text-muted">Collected: <strong className="text-success">{formatCurrency(stats.paidRevenue || 0)}</strong></div>
+                  <div className="text-muted">Pending COD: <strong className="text-warning">{formatCurrency(stats.pendingCodRevenue || 0)}</strong></div>
+                </div>
               </div>
+
               {monthlySales.length === 0 ? (
-                <div className="text-muted small py-5 text-center">
-                  No non-cancelled orders in this time range yet.
+                <div className="text-muted small py-5 text-center bg-light rounded-3">
+                  No non-cancelled orders recorded in this time window yet.
                 </div>
               ) : (
-                <div style={{ width: '100%', height: 290 }}>
+                <div style={{ width: '100%', height: 270 }}>
                   <ResponsiveContainer>
                     <ComposedChart data={monthlySales}>
                       <defs>
-                        <linearGradient id="tsRevGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#2563eb" stopOpacity={0.32} />
-                          <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
+                        <linearGradient id="capRevGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#2563eb" stopOpacity={0.28} />
+                          <stop offset="95%" stopColor="#2563eb" stopOpacity={0.01} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="label" fontSize={12} />
-                      <YAxis yAxisId="left" fontSize={12} />
-                      <YAxis yAxisId="right" orientation="right" allowDecimals={false} fontSize={12} />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis dataKey="label" fontSize={12} axisLine={false} tickLine={false} />
+                      <YAxis yAxisId="left" fontSize={12} axisLine={false} tickLine={false} />
+                      <YAxis yAxisId="right" orientation="right" allowDecimals={false} fontSize={12} axisLine={false} tickLine={false} />
                       <Tooltip content={<DarkTooltip />} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                       <Area
@@ -294,7 +255,7 @@ function AdminDashboardPage() {
                         type="monotone"
                         dataKey="revenue"
                         stroke="#2563eb"
-                        fill="url(#tsRevGrad)"
+                        fill="url(#capRevGrad)"
                         strokeWidth={2.5}
                         name="Revenue (PKR)"
                       />
@@ -314,13 +275,21 @@ function AdminDashboardPage() {
             </Card>
           </Col>
 
+          {/* Right: Order Status Allocation Donut */}
           <Col lg={4}>
-            <Card className="p-4 h-100">
-              <h5 className="h6 fw-bold mb-3">Order Status Distribution</h5>
+            <Card className="p-4 h-100 d-flex flex-column">
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <h5 className="h6 fw-bold mb-0">Order Allocation</h5>
+                <Link to="/admin/orders" className="small fw-semibold d-inline-flex align-items-center gap-1">
+                  Orders <FiArrowUpRight size={13} />
+                </Link>
+              </div>
+              <p className="text-muted small mb-3">Distribution across fulfillment stages</p>
+
               {statusDist.length === 0 ? (
-                <div className="text-muted small py-5 text-center">No orders in this range.</div>
+                <div className="text-muted small my-auto text-center">No orders yet.</div>
               ) : (
-                <div style={{ width: '100%', height: 290 }}>
+                <div className="flex-grow-1" style={{ width: '100%', minHeight: 240 }}>
                   <ResponsiveContainer>
                     <PieChart>
                       <Pie
@@ -328,9 +297,9 @@ function AdminDashboardPage() {
                         dataKey="count"
                         nameKey="status"
                         cx="50%"
-                        cy="45%"
-                        innerRadius={52}
-                        outerRadius={84}
+                        cy="46%"
+                        innerRadius={56}
+                        outerRadius={86}
                         paddingAngle={3}
                       >
                         {statusDist.map((entry, idx) => (
@@ -347,24 +316,54 @@ function AdminDashboardPage() {
           </Col>
         </Row>
 
-        {/* Charts Row 2: Category Revenue & Top Pakistani Cities */}
+        {/* Row 2: 4 Clean Capitalio-Style KPI Metric Cards */}
+        <Row className="g-3 mb-4">
+          {secondaryMetrics.map(({ label, value, pill, icon: Icon, color, bg }, idx) => (
+            <Col key={label} sm={6} lg={3}>
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: idx * 0.05, duration: 0.28 }}
+                className="h-100"
+              >
+                <Card className="p-3 p-md-4 h-100 ts-kpi-card">
+                  <div className="d-flex justify-content-between align-items-center mb-3">
+                    <div
+                      className="rounded-3 d-flex align-items-center justify-content-center"
+                      style={{ width: 38, height: 38, backgroundColor: bg, color }}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <Badge bg="light" text="dark" className="border fw-medium">
+                      {pill}
+                    </Badge>
+                  </div>
+                  <div className="text-muted small mb-1">{label}</div>
+                  <div className="h4 fw-bold mb-0">{value}</div>
+                </Card>
+              </motion.div>
+            </Col>
+          ))}
+        </Row>
+
+        {/* Row 3: Category Revenue Breakdown & Top Pakistani Cities */}
         <Row className="g-4 mb-4">
           <Col lg={7}>
             <Card className="p-4 h-100">
-              <h5 className="h6 fw-bold mb-3">Revenue by Electronics Category (PKR)</h5>
+              <h5 className="h6 fw-bold mb-3">Category Revenue Breakdown (PKR)</h5>
               {categoryRevenue.length === 0 ? (
-                <div className="text-muted small py-5 text-center">
-                  Category sales breakdown will appear as orders are placed.
+                <div className="text-muted small py-5 text-center bg-light rounded-3">
+                  Category sales data will populate as orders are placed.
                 </div>
               ) : (
                 <div style={{ width: '100%', height: 260 }}>
                   <ResponsiveContainer>
                     <BarChart data={categoryRevenue} layout="vertical" margin={{ left: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis type="number" fontSize={12} />
-                      <YAxis dataKey="category" type="category" width={130} fontSize={12} />
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                      <XAxis type="number" fontSize={12} axisLine={false} tickLine={false} />
+                      <YAxis dataKey="category" type="category" width={130} fontSize={12} axisLine={false} tickLine={false} />
                       <Tooltip content={<DarkTooltip />} />
-                      <Bar dataKey="revenue" fill="#2563eb" radius={[0, 6, 6, 0]} name="Revenue" />
+                      <Bar dataKey="revenue" fill="#2563eb" radius={[0, 6, 6, 0]} maxBarSize={32} name="Revenue" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -378,7 +377,9 @@ function AdminDashboardPage() {
                 <FiMapPin className="text-primary" /> Top Cities Across Pakistan
               </h5>
               {topCities.length === 0 ? (
-                <div className="text-muted small py-5 text-center">No regional order data yet.</div>
+                <div className="text-muted small py-5 text-center bg-light rounded-3">
+                  No regional order data yet.
+                </div>
               ) : (
                 <div className="d-flex flex-column gap-3">
                   {topCities.map((c) => (
@@ -403,19 +404,19 @@ function AdminDashboardPage() {
           </Col>
         </Row>
 
-        {/* Row 3: Best Sellers, Low-Stock Alerts & Recent Orders */}
+        {/* Row 4: Best Sellers + Recent Orders & Low-Stock Action Center */}
         <Row className="g-4">
           <Col lg={5}>
             <Card className="p-4 h-100">
-              <h5 className="h6 fw-bold mb-3">Best-Selling Products (Units Sold)</h5>
-              <div style={{ width: '100%', height: 250 }}>
+              <h5 className="h6 fw-bold mb-3">Top Performing Products (Units Sold)</h5>
+              <div style={{ width: '100%', height: 260 }}>
                 <ResponsiveContainer>
                   <BarChart data={bestSellers} layout="vertical" margin={{ left: 10 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis type="number" fontSize={12} />
-                    <YAxis dataKey="name" type="category" width={140} fontSize={11} />
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                    <XAxis type="number" fontSize={12} axisLine={false} tickLine={false} />
+                    <YAxis dataKey="name" type="category" width={140} fontSize={11} axisLine={false} tickLine={false} />
                     <Tooltip content={<DarkTooltip />} />
-                    <Bar dataKey="sold" fill="#0f172a" radius={[0, 6, 6, 0]} name="Units Sold" />
+                    <Bar dataKey="sold" fill="#0f172a" radius={[0, 6, 6, 0]} maxBarSize={28} name="Units Sold" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -425,9 +426,9 @@ function AdminDashboardPage() {
           <Col lg={7}>
             <Card className="p-4 mb-4">
               <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="h6 fw-bold mb-0">Recent Orders</h5>
+                <h5 className="h6 fw-bold mb-0">Recent Transactions</h5>
                 <Link to="/admin/orders" className="small fw-semibold">
-                  Manage All Orders
+                  View All Orders
                 </Link>
               </div>
               {recentOrders.length === 0 ? (
@@ -439,7 +440,7 @@ function AdminDashboardPage() {
                       <th>Order #</th>
                       <th>Customer</th>
                       <th>City</th>
-                      <th>Total</th>
+                      <th>Amount</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -473,11 +474,14 @@ function AdminDashboardPage() {
             <Card className="p-4">
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <h5 className="h6 fw-bold mb-0 d-flex align-items-center gap-2">
-                  <FiAlertTriangle className="text-danger" /> Actionable Low-Stock Alerts
+                  <FiAlertTriangle className="text-danger" /> Inventory &amp; Inbox Alerts
                 </h5>
                 <div className="d-flex gap-3">
                   {stats.unreadMessages > 0 && (
-                    <Link to="/admin/messages" className="small fw-semibold text-primary d-inline-flex align-items-center gap-1">
+                    <Link
+                      to="/admin/messages"
+                      className="small fw-semibold text-primary d-inline-flex align-items-center gap-1"
+                    >
                       <FiMail size={13} /> {stats.unreadMessages} Unread Msg
                     </Link>
                   )}
@@ -518,7 +522,7 @@ function AdminDashboardPage() {
           </Col>
         </Row>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

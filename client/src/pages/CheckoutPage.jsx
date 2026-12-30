@@ -9,6 +9,7 @@ import { useCart } from '../hooks/useCart';
 import Breadcrumbs from '../components/Breadcrumbs';
 import EmptyState from '../components/EmptyState';
 import ConfirmModal from '../components/ConfirmModal';
+import PageTransition from '../components/PageTransition';
 import { formatCurrency } from '../components/PriceDisplay';
 import { PAKISTAN_CITIES } from '../utils/pakistanLocations';
 
@@ -28,6 +29,7 @@ function CheckoutPage() {
     deliveryInstructions: '',
   });
 
+  const [selectedAddressId, setSelectedAddressId] = useState(null);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponDiscount, setCouponDiscount] = useState(0);
@@ -54,6 +56,7 @@ function CheckoutPage() {
   }, [user]);
 
   const handleSelectSavedAddress = (addr) => {
+    setSelectedAddressId(addr._id);
     setShipping((prev) => ({
       ...prev,
       fullName: addr.fullName,
@@ -130,40 +133,67 @@ function CheckoutPage() {
   const finalTotal = Math.max(0, cart.subtotal - couponDiscount + cart.shippingCost);
 
   return (
-    <Container className="py-4">
-      <Breadcrumbs
-        items={[
-          { label: 'Cart', to: '/cart' },
-          { label: 'Checkout' },
-        ]}
-      />
-      <h1 className="h3 fw-bold mb-4">Checkout</h1>
+    <PageTransition>
+      <Container className="py-4">
+        <Breadcrumbs
+          items={[
+            { label: 'Cart', to: '/cart' },
+            { label: 'Checkout' },
+          ]}
+        />
 
-      <Form onSubmit={handleFormSubmit}>
-        <Row className="g-4">
-          {/* Left: Shipping & Payment */}
-          <Col lg={7}>
-            {user?.addresses?.length > 0 && (
-              <Card className="p-3 mb-4">
-                <div className="small fw-semibold mb-2 d-flex align-items-center gap-1">
-                  <FiMapPin size={15} className="text-primary" /> Saved Delivery Addresses
-                </div>
-                <div className="d-flex flex-wrap gap-2">
-                  {user.addresses.map((addr) => (
-                    <Button
-                      key={addr._id}
-                      type="button"
-                      variant="outline-secondary"
-                      size="sm"
-                      onClick={() => handleSelectSavedAddress(addr)}
-                    >
-                      {addr.label}: {addr.area ? `${addr.area}, ` : ''}
-                      {addr.city}
-                    </Button>
-                  ))}
-                </div>
-              </Card>
-            )}
+        {/* Checkout Progress Header */}
+        <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+          <div>
+            <h1 className="h3 fw-bold mb-1">Cash on Delivery Checkout</h1>
+            <p className="text-muted small mb-0">
+              Enter your Pakistani delivery address and confirm your order
+            </p>
+          </div>
+          <div className="d-flex align-items-center gap-2 small">
+            <Badge bg="success" pill className="px-3 py-2">1. Cart</Badge>
+            <span className="text-muted">&rarr;</span>
+            <Badge bg="primary" pill className="px-3 py-2">2. Delivery &amp; COD</Badge>
+            <span className="text-muted">&rarr;</span>
+            <Badge bg="light" text="dark" pill className="border px-3 py-2">3. Confirmed</Badge>
+          </div>
+        </div>
+
+        <Form onSubmit={handleFormSubmit}>
+          <Row className="g-4">
+            {/* Left: Shipping & Payment */}
+            <Col lg={7}>
+              {user?.addresses?.length > 0 && (
+                <Card className="p-3 p-md-4 mb-4">
+                  <div className="small fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
+                    <FiMapPin size={15} className="text-primary" /> Saved Delivery Addresses
+                  </div>
+                  <Row className="g-2">
+                    {user.addresses.map((addr) => (
+                      <Col sm={6} key={addr._id}>
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleSelectSavedAddress(addr)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleSelectSavedAddress(addr)}
+                          className={`ts-address-option h-100 ${
+                            selectedAddressId === addr._id ? 'is-selected' : ''
+                          }`}
+                        >
+                          <div className="d-flex justify-content-between align-items-center mb-1">
+                            <span className="fw-bold small text-dark">{addr.label}</span>
+                            {addr.isDefault && <Badge bg="primary" pill>Default</Badge>}
+                          </div>
+                          <div className="small text-muted">
+                            {addr.address}
+                            {addr.area ? `, ${addr.area}` : ''}, {addr.city}
+                          </div>
+                        </div>
+                      </Col>
+                    ))}
+                  </Row>
+                </Card>
+              )}
 
             <Card className="p-4 mb-4">
               <h5 className="fw-bold mb-3">Delivery Information</h5>
@@ -268,7 +298,7 @@ function CheckoutPage() {
 
           {/* Right: Order Summary & Coupon */}
           <Col lg={5}>
-            <Card className="p-4 sticky-top" style={{ top: '96px' }}>
+            <Card className="p-4 sticky-lg-top ts-sticky-sidebar">
               <h5 className="fw-bold mb-3">Order Summary</h5>
 
               <div className="d-flex flex-column gap-2 mb-3" style={{ maxHeight: 260, overflowY: 'auto' }}>
@@ -378,7 +408,8 @@ function CheckoutPage() {
         onConfirm={handlePlaceOrder}
         onCancel={() => setShowConfirmModal(false)}
       />
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }
 

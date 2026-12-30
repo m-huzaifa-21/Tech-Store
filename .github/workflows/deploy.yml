@@ -1,0 +1,48 @@
+name: Deploy to VM
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy
+          printf 'Host vm\n HostName 43.228.104.12\n Port 2296\n User ubuntu\n IdentityFile ~/.ssh/deploy\n' > ~/.ssh/config
+
+      - name: Upload code
+        run: git archive HEAD client server | ssh vm 'tar -xf - -C ~/techstore'
+
+      - name: Build and restart
+        run: |
+          ssh vm 'bash -s' <<'EOF'
+          set -euo pipefail
+          cd ~/techstore/client
+          echo "VITE_API_URL=/api" > .env
+          npm ci
+          npm run build
+          cp -r dist/. /var/www/techstore/
+          cd ~/techstore/server
+          npm ci --omit=dev
+          pm2 restart techstore
+          curl --fail --silent --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:5000/api/health
+          EOF

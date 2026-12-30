@@ -102,8 +102,13 @@ function AdminCouponsPage() {
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="h4 fw-bold mb-0">Coupon Management</h2>
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+          <h2 className="h4 fw-bold mb-1">Coupon Management</h2>
+          <p className="text-muted small mb-0">
+            Create percentage or fixed PKR promo codes with expiry and usage caps
+          </p>
+        </div>
         <Button variant="primary" onClick={openCreate} className="d-inline-flex align-items-center gap-2">
           <FiPlus size={16} /> Create Coupon
         </Button>

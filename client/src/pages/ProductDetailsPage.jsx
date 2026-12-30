@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Container, Row, Col, Card, Button, Badge, Table, Form, Alert } from 'react-bootstrap';
 import { useParams, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'react-toastify';
 import { FiShoppingCart, FiHeart, FiCheck, FiTruck, FiCheckCircle } from 'react-icons/fi';
 import api from '../services/api';
@@ -12,6 +13,7 @@ import Rating from '../components/Rating';
 import ProductGrid from '../components/ProductGrid';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
+import PageTransition from '../components/PageTransition';
 
 const RECENTLY_VIEWED_KEY = 'techstore_recently_viewed';
 
@@ -161,6 +163,7 @@ function ProductDetailsPage() {
   const inStock = product.stock > 0;
 
   return (
+    <PageTransition>
     <Container className="py-4">
       <Breadcrumbs
         items={[
@@ -174,18 +177,25 @@ function ProductDetailsPage() {
 
       <Card className="p-3 p-md-4 mb-4">
         <Row className="g-4">
-          {/* Image Gallery */}
+          {/* Image Gallery with Smooth Crossfade */}
           <Col lg={6}>
             <div
-              className="rounded-3 overflow-hidden bg-light d-flex align-items-center justify-content-center mb-3"
+              className="rounded-3 overflow-hidden bg-light d-flex align-items-center justify-content-center mb-3 position-relative"
               style={{ aspectRatio: '4 / 3' }}
             >
-              <img
-                src={images[selectedImage]?.url}
-                alt={images[selectedImage]?.alt || product.name}
-                className="w-100 h-100"
-                style={{ objectFit: 'cover' }}
-              />
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={selectedImage}
+                  src={images[selectedImage]?.url}
+                  alt={images[selectedImage]?.alt || product.name}
+                  initial={{ opacity: 0, scale: 1.02 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.22 }}
+                  className="w-100 h-100"
+                  style={{ objectFit: 'cover' }}
+                />
+              </AnimatePresence>
             </div>
             {images.length > 1 && (
               <div className="d-flex gap-2 overflow-auto">
@@ -471,6 +481,7 @@ function ProductDetailsPage() {
         </section>
       )}
     </Container>
+    </PageTransition>
   );
 }
 

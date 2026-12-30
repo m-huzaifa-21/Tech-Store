@@ -50,7 +50,12 @@ function AdminUsersPage() {
 
   return (
     <div>
-      <h2 className="h4 fw-bold mb-4">Customer Management</h2>
+      <div className="mb-4">
+        <h2 className="h4 fw-bold mb-1">Customer Management</h2>
+        <p className="text-muted small mb-0">
+          Inspect registered customer accounts, order history, and account access
+        </p>
+      </div>
 
       <Card className="p-3 mb-4">
         <Form.Control

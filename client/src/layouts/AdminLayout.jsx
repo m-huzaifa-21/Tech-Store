@@ -1,21 +1,40 @@
 import { useState } from 'react';
-import { Outlet, Link, useNavigate } from 'react-router-dom';
-import { Button, Offcanvas, Dropdown } from 'react-bootstrap';
+import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
+import { Button, Offcanvas, Dropdown, Badge } from 'react-bootstrap';
 import { FiMenu, FiUser, FiExternalLink } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import AdminSidebar from '../components/AdminSidebar';
+import PageTransition from '../components/PageTransition';
 import { useAuth } from '../hooks/useAuth';
+
+const SECTION_TITLES = {
+  '/admin/dashboard': 'Executive Overview',
+  '/admin/products': 'Products Catalog',
+  '/admin/products/add': 'Add New Product',
+  '/admin/categories': 'Categories',
+  '/admin/orders': 'Order Fulfillment',
+  '/admin/users': 'Customers',
+  '/admin/inventory': 'Inventory Control',
+  '/admin/coupons': 'Promo Coupons',
+  '/admin/reviews': 'Review Moderation',
+  '/admin/messages': 'Inbox & Subscribers',
+};
 
 function AdminLayout() {
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = async () => {
     await logout();
     toast.info('Logged out');
     navigate('/login');
   };
+
+  const currentTitle = location.pathname.startsWith('/admin/products/edit')
+    ? 'Edit Product'
+    : SECTION_TITLES[location.pathname] || 'Store Administration';
 
   return (
     <div className="ts-admin-wrapper">
@@ -49,10 +68,15 @@ function AdminLayout() {
             >
               <FiMenu size={18} />
             </Button>
-            <h1 className="h6 mb-0 fw-semibold text-dark">Store Administration</h1>
+            <div className="d-flex align-items-center gap-2">
+              <h1 className="h6 mb-0 fw-bold text-dark">{currentTitle}</h1>
+              <Badge bg="light" text="dark" className="border d-none d-md-inline-block fw-normal">
+                PKR &bull; COD
+              </Badge>
+            </div>
           </div>
 
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex align-items-center gap-2">
             <Button
               as={Link}
               to="/"
@@ -61,7 +85,7 @@ function AdminLayout() {
               className="d-none d-sm-inline-flex align-items-center gap-1"
             >
               <FiExternalLink size={14} />
-              <span>View Store</span>
+              <span>Storefront</span>
             </Button>
 
             <Dropdown align="end">
@@ -71,14 +95,14 @@ function AdminLayout() {
                 className="border d-inline-flex align-items-center gap-2"
               >
                 <FiUser size={15} />
-                <span>{user?.name || 'Admin'}</span>
+                <span className="fw-medium">{user?.name || 'Admin'}</span>
               </Dropdown.Toggle>
               <Dropdown.Menu>
                 <Dropdown.Item as={Link} to="/profile">
-                  Profile
+                  My Profile
                 </Dropdown.Item>
                 <Dropdown.Item as={Link} to="/">
-                  Storefront
+                  View Storefront
                 </Dropdown.Item>
                 <Dropdown.Divider />
                 <Dropdown.Item onClick={handleLogout} className="text-danger">
@@ -90,7 +114,9 @@ function AdminLayout() {
         </header>
 
         <main className="p-3 p-md-4 flex-grow-1">
-          <Outlet />
+          <PageTransition key={location.pathname}>
+            <Outlet />
+          </PageTransition>
         </main>
       </div>
     </div>

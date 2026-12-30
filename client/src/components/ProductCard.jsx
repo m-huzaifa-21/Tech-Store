@@ -1,19 +1,23 @@
 import { useState } from 'react';
-import { Card, Button, Badge } from 'react-bootstrap';
+import { Button, Badge } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { FiShoppingCart, FiHeart, FiEye, FiCheck } from 'react-icons/fi';
 import PriceDisplay from './PriceDisplay';
 import Rating from './Rating';
 
 function ProductCard({
   product,
+  layoutPrefix = 'grid',
   onAddToCart,
   onToggleWishlist,
-  onQuickView,
+  onExpand,
   isWishlisted = false,
 }) {
   const [justAdded, setJustAdded] = useState(false);
   const inStock = product.stock > 0;
+  const cardLayoutId = `${layoutPrefix}-product-${product._id}`;
+
   const imageUrl =
     product.images?.[0]?.url ||
     product.images?.[0] ||
@@ -27,7 +31,8 @@ function ProductCard({
     ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
     : 0;
 
-  const handleAdd = async () => {
+  const handleAdd = async (e) => {
+    e.stopPropagation();
     if (!onAddToCart || !inStock) return;
     await onAddToCart(product);
     setJustAdded(true);
@@ -35,11 +40,25 @@ function ProductCard({
   };
 
   return (
-    <Card className="ts-product-card">
+    <motion.div
+      layoutId={cardLayoutId}
+      onClick={() => onExpand && onExpand({ product, layoutId: cardLayoutId })}
+      className="card ts-product-card cursor-pointer"
+      style={{ cursor: 'pointer' }}
+      whileHover={{ y: -5 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+    >
       <div className="ts-product-img-wrap">
-        <Link to={`/products/${product._id}`} className="w-100 h-100 d-block">
-          <img src={imageUrl} alt={product.name} loading="lazy" />
-        </Link>
+        <motion.img
+          layoutId={`image-${cardLayoutId}`}
+          src={imageUrl}
+          alt={product.name}
+          loading="lazy"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = 'https://placehold.co/600x450/f1f5f9/475569?text=TechStore';
+          }}
+        />
 
         {hasDiscount && (
           <Badge
@@ -57,45 +76,42 @@ function ProductCard({
             className={`position-absolute top-0 end-0 m-2 rounded-circle shadow-sm p-2 d-flex align-items-center justify-content-center ${
               isWishlisted ? 'ts-wish-active' : ''
             }`}
-            onClick={() => onToggleWishlist(product._id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWishlist(product._id);
+            }}
             aria-label="Toggle wishlist"
           >
             <FiHeart size={15} />
           </Button>
         )}
 
-        {onQuickView && (
-          <div className="ts-quick-actions">
-            <Button
-              variant="light"
-              size="sm"
-              className="shadow-sm px-3 fw-medium d-inline-flex align-items-center gap-1"
-              onClick={() => onQuickView(product)}
-            >
-              <FiEye size={14} /> Quick View
-            </Button>
-          </div>
-        )}
+        <div className="ts-quick-actions">
+          <span className="btn btn-light btn-sm shadow-sm px-3 fw-medium d-inline-flex align-items-center gap-1">
+            <FiEye size={14} /> Expand Preview
+          </span>
+        </div>
       </div>
 
-      <Card.Body className="d-flex flex-column p-3">
+      <div className="card-body d-flex flex-column p-3">
         <div className="d-flex justify-content-between align-items-center mb-1">
-          <span className="text-muted small fw-medium text-uppercase">
+          <motion.span
+            layoutId={`brand-${cardLayoutId}`}
+            className="text-muted small fw-medium text-uppercase"
+          >
             {product.brand}
-          </span>
+          </motion.span>
           <Badge bg={inStock ? 'success' : 'secondary'} pill className="fw-normal">
             {inStock ? 'In Stock' : 'Out of Stock'}
           </Badge>
         </div>
 
-        <Card.Title className="h6 mb-2 flex-grow-1">
-          <Link
-            to={`/products/${product._id}`}
-            className="text-dark text-decoration-none"
-          >
-            {product.name}
-          </Link>
-        </Card.Title>
+        <motion.h6
+          layoutId={`title-${cardLayoutId}`}
+          className="card-title h6 mb-2 flex-grow-1 text-dark fw-semibold"
+        >
+          {product.name}
+        </motion.h6>
 
         <div className="mb-2">
           <Rating value={product.rating} numReviews={product.numReviews} />
@@ -125,13 +141,14 @@ function ProductCard({
             to={`/products/${product._id}`}
             variant="outline-secondary"
             size="sm"
-            aria-label="View details"
+            aria-label="Open full product page"
+            onClick={(e) => e.stopPropagation()}
           >
             <FiEye size={15} />
           </Button>
         </div>
-      </Card.Body>
-    </Card>
+      </div>
+    </motion.div>
   );
 }
 

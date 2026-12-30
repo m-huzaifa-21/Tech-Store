@@ -86,7 +86,7 @@ const productsData = [
     numReviews: 38,
     isFeatured: true,
     description: 'Titanium design with A18 Pro chip, 6.9-inch Super Retina XDR display, 5x Telephoto camera, and official PTA approval.',
-    images: [{ url: 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80', alt: 'iPhone 16 Pro Max' }],
+    images: [{ url: 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80', alt: 'iPhone 16 Pro Max' }],
     specifications: { Processor: 'Apple A18 Pro', RAM: '8GB', Storage: '256GB', Display: '6.9" OLED 120Hz', Battery: '4685 mAh', OS: 'iOS 18', Connectivity: '5G, Wi-Fi 7, USB-C' },
     variants: [{ name: 'Color', options: ['Desert Titanium', 'Black Titanium', 'Natural Titanium'] }],
   },

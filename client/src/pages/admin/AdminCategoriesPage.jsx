@@ -96,8 +96,13 @@ function AdminCategoriesPage() {
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="h4 fw-bold mb-0">Category Management</h2>
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+          <h2 className="h4 fw-bold mb-1">Category Management</h2>
+          <p className="text-muted small mb-0">
+            Organize electronics categories and manage storefront visibility
+          </p>
+        </div>
         <Button variant="primary" onClick={openCreate} className="d-inline-flex align-items-center gap-2">
           <FiPlus size={16} /> Add Category
         </Button>

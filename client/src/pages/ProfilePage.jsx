@@ -6,6 +6,7 @@ import { FiTrash2, FiPlus, FiEdit2, FiCheck } from 'react-icons/fi';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import Breadcrumbs from '../components/Breadcrumbs';
+import PageTransition from '../components/PageTransition';
 import { PAKISTAN_CITIES } from '../utils/pakistanLocations';
 
 function ProfilePage() {
@@ -148,23 +149,41 @@ function ProfilePage() {
     }
   };
 
+  const initials = (user?.name || 'U')
+    .split(' ')
+    .map((s) => s[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
-    <Container className="py-4">
-      <Breadcrumbs items={[{ label: 'My Profile' }]} />
-      <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <div>
-          <h1 className="h3 fw-bold mb-1">My Account</h1>
-          <p className="text-muted small mb-0">{user?.email}</p>
-        </div>
-        <div className="d-flex gap-2">
-          <Button as={Link} to="/my-orders" variant="outline-navy" size="sm">
-            Order History
-          </Button>
-          <Button as={Link} to="/wishlist" variant="outline-secondary" size="sm">
-            Wishlist
-          </Button>
-        </div>
-      </div>
+    <PageTransition>
+      <Container className="py-4">
+        <Breadcrumbs items={[{ label: 'My Profile' }]} />
+        <Card className="p-3 p-md-4 mb-4">
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div className="d-flex align-items-center gap-3">
+              <div className="ts-avatar">{initials}</div>
+              <div>
+                <h1 className="h4 fw-bold mb-0">{user?.name || 'My Account'}</h1>
+                <p className="text-muted small mb-0">
+                  {user?.email} &bull;{' '}
+                  <Badge bg="light" text="dark" className="border text-capitalize">
+                    {user?.role || 'customer'}
+                  </Badge>
+                </p>
+              </div>
+            </div>
+            <div className="d-flex gap-2">
+              <Button as={Link} to="/my-orders" variant="outline-navy" size="sm">
+                Order History
+              </Button>
+              <Button as={Link} to="/wishlist" variant="outline-secondary" size="sm">
+                Wishlist
+              </Button>
+            </div>
+          </div>
+        </Card>
 
       <Tabs defaultActiveKey="details" className="mb-4">
         <Tab eventKey="details" title="Profile Details">
@@ -443,7 +462,8 @@ function ProfilePage() {
           </Row>
         </Tab>
       </Tabs>
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }
 

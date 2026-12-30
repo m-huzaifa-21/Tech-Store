@@ -89,7 +89,12 @@ function AdminMessagesPage() {
 
   return (
     <div>
-      <h2 className="h4 fw-bold mb-4">Inbox &amp; Newsletter Subscribers</h2>
+      <div className="mb-4">
+        <h2 className="h4 fw-bold mb-1">Inbox &amp; Newsletter Subscribers</h2>
+        <p className="text-muted small mb-0">
+          Respond to customer support inquiries and export newsletter subscribers
+        </p>
+      </div>
 
       <Tabs defaultActiveKey="messages" className="mb-4">
         <Tab eventKey="messages" title={`Contact Inquiries (${messages.length})`}>

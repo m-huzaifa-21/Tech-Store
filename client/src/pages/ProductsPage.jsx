@@ -7,6 +7,7 @@ import { useCart } from '../hooks/useCart';
 import Breadcrumbs from '../components/Breadcrumbs';
 import ProductGrid from '../components/ProductGrid';
 import Pagination from '../components/Pagination';
+import PageTransition from '../components/PageTransition';
 
 function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -96,25 +97,30 @@ function ProductsPage() {
   };
 
   const hasFilters = Boolean(search || category || brand || minPrice || maxPrice || minRating || onSale || featured);
+  const activeFilterCount = [search, category, brand, minPrice, maxPrice, minRating, onSale, featured].filter(Boolean).length;
 
   return (
-    <Container className="py-4">
-      <Breadcrumbs items={[{ label: 'Products' }]} />
+    <PageTransition>
+      <Container className="py-4">
+        <Breadcrumbs items={[{ label: 'Products' }]} />
 
-      <Row className="g-4">
-        {/* Filter Sidebar */}
-        <Col lg={3}>
-          <Card className="p-3">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="h6 fw-bold mb-0 d-flex align-items-center gap-2">
-                <FiFilter size={16} /> Filters
-              </h5>
-              {hasFilters && (
-                <Button variant="link" size="sm" className="p-0 text-danger" onClick={clearAllFilters}>
-                  Clear All
-                </Button>
-              )}
-            </div>
+        <Row className="g-4">
+          {/* Sticky Filter Sidebar */}
+          <Col lg={3}>
+            <Card className="p-3 p-md-4 sticky-lg-top ts-sticky-sidebar">
+              <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h5 className="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                  <FiFilter size={16} className="text-primary" /> Filters
+                  {activeFilterCount > 0 && (
+                    <Badge bg="primary" pill>{activeFilterCount}</Badge>
+                  )}
+                </h5>
+                {hasFilters && (
+                  <Button variant="link" size="sm" className="p-0 text-danger small" onClick={clearAllFilters}>
+                    Reset
+                  </Button>
+                )}
+              </div>
 
             {/* Category Filter */}
             <Form.Group className="mb-3">
@@ -264,7 +270,8 @@ function ProductsPage() {
           />
         </Col>
       </Row>
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }
 
