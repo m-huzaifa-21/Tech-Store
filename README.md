@@ -1,4 +1,4 @@
-# TechStore — Full-Stack MERN Electronics E-Commerce Platform
+# TechStore — Electronics E-Commerce Platform
 
 **TechStore** is a production-minded electronics e-commerce web application built with the **MERN stack (MongoDB, Express.js, React.js, Node.js)** and **Bootstrap 5**, localized for Pakistan with **PKR (`Rs.`)** pricing, Pakistani delivery addresses, and **Cash on Delivery (COD)** checkout (architected for future online payment gateway integration).
 
