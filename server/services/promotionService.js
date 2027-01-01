@@ -1,4 +1,5 @@
 const Promotion = require('../models/Promotion');
+const cache = require('../utils/ttlCache');
 
 const getPromotionStatus = (promo, now = new Date()) => {
   if (!promo.isActive) return 'Inactive';
@@ -30,28 +31,41 @@ const calculatePromoPrice = (originalPrice, promo) => {
  * Returns a Map<productIdString, activePromotionDoc> for all currently active promotions.
  */
 const getActivePromotionMap = async (productIds = null) => {
-  const now = new Date();
-  const query = {
-    isActive: true,
-    startDate: { $lte: now },
-    endDate: { $gte: now },
-  };
-  if (Array.isArray(productIds) && productIds.length > 0) {
-    query.products = { $in: productIds };
+  let allActivePromos = cache.get('active_promotions_list');
+  if (!allActivePromos) {
+    const now = new Date();
+    allActivePromos = await Promotion.find({
+      isActive: true,
+      startDate: { $lte: now },
+      endDate: { $gte: now },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+    cache.set('active_promotions_list', allActivePromos, 15000);
   }
 
-  const activePromos = await Promotion.find(query).sort({ createdAt: -1 }).lean();
-  const map = new Map();
+  const filterSet =
+    Array.isArray(productIds) && productIds.length > 0
+      ? new Set(productIds.map(String))
+      : null;
 
-  for (const promo of activePromos) {
+  const map = new Map();
+  for (const promo of allActivePromos) {
     for (const pid of promo.products || []) {
       const key = String(pid);
+      if (filterSet && !filterSet.has(key)) continue;
       if (!map.has(key)) {
         map.set(key, promo);
       }
     }
   }
   return map;
+};
+
+const invalidatePromotionCache = () => {
+  cache.invalidate('active_promotions_list');
+  cache.invalidate('featured_collections');
+  cache.invalidate('public_active_promotions');
 };
 
 /**
@@ -125,6 +139,7 @@ module.exports = {
   getPromotionStatus,
   calculatePromoPrice,
   getActivePromotionMap,
+  invalidatePromotionCache,
   applyPromotionsToProducts,
   getEffectivePriceWithPromo,
   checkProductConflicts,

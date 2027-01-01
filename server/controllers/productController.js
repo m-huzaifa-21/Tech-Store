@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
 const { applyPromotionsToProducts } = require('../services/promotionService');
+const cache = require('../utils/ttlCache');
 
 // @desc    Get all active products with filtering, search, sorting, pagination
 // @route   GET /api/products
@@ -116,6 +117,11 @@ const getProducts = async (req, res, next) => {
 // @access  Public
 const getFeaturedCollections = async (req, res, next) => {
   try {
+    const cached = cache.get('featured_collections');
+    if (cached) {
+      return res.status(200).json(cached);
+    }
+
     const [bestSellers, latestArrivals, specialOffers, recommended] = await Promise.all([
       Product.find({ isActive: true })
         .populate('category', 'name slug')
@@ -142,13 +148,16 @@ const getFeaturedCollections = async (req, res, next) => {
       applyPromotionsToProducts(recommended),
     ]);
 
-    res.status(200).json({
+    const payload = {
       success: true,
       bestSellers: enrichedBest,
       latestArrivals: enrichedLatest,
       specialOffers: enrichedOffers,
       recommended: enrichedRec,
-    });
+    };
+    cache.set('featured_collections', payload, 20000);
+
+    res.status(200).json(payload);
   } catch (error) {
     next(error);
   }

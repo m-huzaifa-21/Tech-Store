@@ -3,21 +3,28 @@ const Product = require('../models/Product');
 const {
   getPromotionStatus,
   checkProductConflicts,
+  invalidatePromotionCache,
 } = require('../services/promotionService');
+const cache = require('../utils/ttlCache');
 
 // @desc    Public: Get currently active promotions for storefront banners
 // @route   GET /api/promotions/active
 // @access  Public
 const getActivePromotions = async (req, res, next) => {
   try {
-    const now = new Date();
-    const promotions = await Promotion.find({
-      isActive: true,
-      startDate: { $lte: now },
-      endDate: { $gte: now },
-    })
-      .populate('products', 'name slug price discountPrice images brand stock')
-      .sort({ createdAt: -1 });
+    let promotions = cache.get('public_active_promotions');
+    if (!promotions) {
+      const now = new Date();
+      promotions = await Promotion.find({
+        isActive: true,
+        startDate: { $lte: now },
+        endDate: { $gte: now },
+      })
+        .populate('products', 'name slug price discountPrice images brand stock')
+        .sort({ createdAt: -1 })
+        .lean();
+      cache.set('public_active_promotions', promotions, 15000);
+    }
 
     res.status(200).json({
       success: true,
@@ -170,6 +177,8 @@ const createPromotion = async (req, res, next) => {
       isActive: isActive !== undefined ? Boolean(isActive) : true,
     });
 
+    invalidatePromotionCache();
+
     res.status(201).json({
       success: true,
       message: 'Promotion created successfully',
@@ -224,6 +233,7 @@ const updatePromotion = async (req, res, next) => {
     promo.isActive = merged.isActive;
 
     await promo.save();
+    invalidatePromotionCache();
 
     res.status(200).json({
       success: true,
@@ -267,6 +277,7 @@ const togglePromotionActive = async (req, res, next) => {
 
     promo.isActive = nextActive;
     await promo.save();
+    invalidatePromotionCache();
 
     res.status(200).json({
       success: true,
@@ -307,6 +318,7 @@ const startPromotionNow = async (req, res, next) => {
     promo.endDate = endDate;
     promo.isActive = true;
     await promo.save();
+    invalidatePromotionCache();
 
     res.status(200).json({
       success: true,
@@ -335,6 +347,7 @@ const endPromotionNow = async (req, res, next) => {
     promo.endDate = new Date();
     promo.isActive = false;
     await promo.save();
+    invalidatePromotionCache();
 
     res.status(200).json({
       success: true,
@@ -359,6 +372,7 @@ const deletePromotion = async (req, res, next) => {
       res.status(404);
       throw new Error('Promotion not found');
     }
+    invalidatePromotionCache();
     res.status(200).json({ success: true, message: 'Promotion deleted' });
   } catch (error) {
     next(error);

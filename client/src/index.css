@@ -1106,6 +1106,12 @@ body,
   transition: opacity 0.22s ease;
 }
 
+@media (min-width: 1600px) {
+  .container {
+    max-width: 1480px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

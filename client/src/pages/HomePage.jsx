@@ -290,9 +290,9 @@ function HomePage() {
           {loading ? (
             <SkeletonProductGrid count={4} />
           ) : (
-            <Row className="g-3 ts-fade-up">
+            <Row xs={2} sm={3} md={4} lg={5} className="g-3 ts-fade-up">
               {categories.map((cat) => (
-                <Col key={cat._id} xs={6} sm={4} md={3} lg={2}>
+                <Col key={cat._id}>
                   <CategoryCard category={cat} />
                 </Col>
               ))}

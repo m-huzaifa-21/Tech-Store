@@ -41,6 +41,7 @@ function ProductsPage() {
   }, [minPrice, maxPrice]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchProducts = async () => {
       setLoading(true);
       try {
@@ -57,17 +58,19 @@ function ProductsPage() {
         params.page = page;
         params.limit = 12;
 
-        const { data } = await api.get('/products', { params });
+        const { data } = await api.get('/products', { params, signal: controller.signal });
         setProducts(data.products || []);
         setBrands(data.brands || []);
         setMeta({ page: data.page, pages: data.pages, total: data.total });
-      } catch {
+      } catch (err) {
+        if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') return;
         setProducts([]);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     fetchProducts();
+    return () => controller.abort();
   }, [search, category, brand, minPrice, maxPrice, minRating, sort, onSale, featured, page]);
 
   const updateParam = (key, value) => {

@@ -111,6 +111,7 @@ const validateCoupon = async (req, res, next) => {
 // @access  Private
 const createOrder = async (req, res, next) => {
   const reservedItems = [];
+  let reservedCouponId = null;
 
   try {
     const { shippingAddress, couponCode } = req.body;
@@ -168,13 +169,29 @@ const createOrder = async (req, res, next) => {
       });
     }
 
-    // 2. Validate & apply coupon if provided
+    // 2. Validate & atomically reserve coupon usage slot if provided
     let discount = 0;
     let appliedCoupon = null;
     if (couponCode && couponCode.trim()) {
       try {
         const evalRes = await evaluateCoupon(couponCode, subtotal);
-        appliedCoupon = evalRes.coupon;
+        const atomicCoupon = await Coupon.findOneAndUpdate(
+          {
+            _id: evalRes.coupon._id,
+            isActive: true,
+            $or: [
+              { usageLimit: null },
+              { $expr: { $lt: ['$usedCount', '$usageLimit'] } },
+            ],
+          },
+          { $inc: { usedCount: 1 } },
+          { returnDocument: 'after' }
+        );
+        if (!atomicCoupon) {
+          throw new Error('This coupon has reached its usage limit');
+        }
+        reservedCouponId = atomicCoupon._id;
+        appliedCoupon = atomicCoupon;
         discount = evalRes.discount;
       } catch (err) {
         res.status(400);
@@ -217,12 +234,7 @@ const createOrder = async (req, res, next) => {
       ],
     });
 
-    // 4. Increment coupon usage count if applied
-    if (appliedCoupon) {
-      await Coupon.findByIdAndUpdate(appliedCoupon._id, { $inc: { usedCount: 1 } });
-    }
-
-    // 5. Clear customer's cart
+    // 4. Clear customer's cart
     cart.items = [];
     await cart.save();
 
@@ -232,7 +244,12 @@ const createOrder = async (req, res, next) => {
       order,
     });
   } catch (error) {
-    // Rollback any already-reserved stock if checkout failed partway
+    // Rollback any already-reserved stock & coupon slot if checkout failed partway
+    if (reservedCouponId) {
+      await Coupon.findByIdAndUpdate(reservedCouponId, {
+        $inc: { usedCount: -1 },
+      }).catch(() => {});
+    }
     for (const reserved of reservedItems) {
       await Product.findByIdAndUpdate(reserved.productId, {
         $inc: { stock: reserved.quantity, soldCount: -reserved.quantity },
